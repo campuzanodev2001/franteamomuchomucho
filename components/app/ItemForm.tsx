@@ -7,11 +7,12 @@ import { uploadHeroPhoto } from "@/lib/firestore/gallery"
 import { itemImage, saveItem } from "@/lib/firestore/lists"
 import { parsePrice } from "@/lib/linkPreview"
 import type { About, ItemLink, ListItem, ListName, ProductPick } from "@/lib/types"
+import { previewLink } from "@/lib/previewLink"
 import { formatPrice } from "@/lib/utils"
 import { Assistant, ProductCard } from "./Assistant"
 import { PhotoField } from "./PhotoField"
 import { Photo } from "./shapes"
-import { field, Label, Sheet } from "./Sheet"
+import { field, Label, NameField, Sheet } from "./Sheet"
 
 /** Saca el link aunque venga dentro del texto que arma "Compartir" de una tienda. */
 function findUrl(text: string): string | null {
@@ -21,13 +22,6 @@ function findUrl(text: string): string | null {
 
 /** `crypto.randomUUID` no existe al entrar por http desde otro dispositivo. */
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, "0")).join("")
-
-async function preview(url: string): Promise<ItemLink> {
-  const res = await fetch("/api/link-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) })
-  if (!res.ok) throw new Error()
-  const { store, price, image } = await res.json()
-  return { url, store, price, image }
-}
 
 export function ItemForm({ list, item, coupleId, uid, about, onClose }: {
   list: ListName; item?: ListItem; coupleId: string; uid: string; about?: Partial<About>; onClose: () => void
@@ -49,7 +43,7 @@ export function ItemForm({ list, item, coupleId, uid, about, onClose }: {
     const next = [...links, { url, store: new URL(url).hostname.replace(/^www\./, ""), price: null, image: null }]
     setLinks(next)
     setWaiting((w) => [...w, url])
-    const job = preview(url)
+    const job = previewLink(url)
     pending.current.set(url, job)
     job.then((found) => setLinks((all) => all.map((l) => (l.url === url ? found : l))))
       .catch(() => {})
@@ -59,7 +53,7 @@ export function ItemForm({ list, item, coupleId, uid, about, onClose }: {
 
   function toggle(pick: ProductPick, asked: string, short: string) {
     if (links.some((l) => l.url === pick.url)) return setLinks(links.filter((l) => l.url !== pick.url))
-    setLinks([...links, { url: pick.url, store: pick.store, price: pick.price, image: pick.image }])
+    setLinks([...links, { url: pick.url, store: pick.store, price: pick.price, image: pick.image, title: pick.name }])
     // El pedido escrito pasa a ser un nombre corto, salvo que ya lo hayan cambiado.
     if (name.trim() === asked) setName(links.length ? short : pick.name)
   }
@@ -78,6 +72,7 @@ export function ItemForm({ list, item, coupleId, uid, about, onClose }: {
       return setBusy(false)
     }
     onClose()
+    if (!item) toast.success(list === "wishlist" ? "Agregado a tu wishlist" : "Agregado a compras")
     // Lo que falte de las tiendas y la foto se completan con la hoja ya cerrada.
     if (!pending.current.size && !photo) return
     try {
@@ -91,9 +86,7 @@ export function ItemForm({ list, item, coupleId, uid, about, onClose }: {
   return (
     <Sheet title={item ? "Editar" : list === "wishlist" ? "Nuevo deseo" : "Nueva compra"} onClose={onClose} onSave={save}
       disabled={busy || !name.trim() || (!!draft.trim() && !findUrl(draft))}>
-      <input autoFocus={!item} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Nombre" enterKeyHint="done"
-        placeholder={list === "wishlist" ? "¿Qué te gustaría?" : "¿Qué hay que comprar?"}
-        className="w-full bg-transparent py-1 text-[26px]! font-bold tracking-tight outline-none placeholder:text-mute/60" />
+      <NameField autoFocus={!item} value={name} onChange={setName} label="Nombre" placeholder={list === "wishlist" ? "¿Qué te gustaría?" : "¿Qué hay que comprar?"} />
 
       <Assistant<ProductPick> kind={list} request={name} about={about} label="Buscar opciones con IA" busy="Buscando en tiendas"
         layout="grid grid-cols-2 gap-x-3 gap-y-5">
@@ -105,10 +98,10 @@ export function ItemForm({ list, item, coupleId, uid, about, onClose }: {
         <ul className="space-y-2">
           {links.map((l) => (
             <li key={l.url} className="flex items-center gap-3 rounded-[20px] bg-soft p-2">
-              <span className="w-12 shrink-0"><Photo key={l.image} url={l.image} radius={14} /></span>
+              <span className="w-14 shrink-0"><Photo key={l.image} url={l.image} radius={14} /></span>
               <span className="min-w-0 flex-1" aria-live="polite">
-                <span className="block truncate font-semibold">{l.store}</span>
-                <span className="text-sm text-mute">{waiting.includes(l.url) ? "Buscando precio y foto…" : l.price !== null ? formatPrice(l.price) : "La tienda no muestra el precio"}</span>
+                <span className="line-clamp-2 leading-snug font-semibold break-words">{l.title || l.store}</span>
+                <span className="text-sm text-mute">{waiting.includes(l.url) ? "Buscando nombre, precio y foto…" : [l.title && l.store, l.price !== null ? formatPrice(l.price) : "La tienda no muestra el precio"].filter(Boolean).join(" · ")}</span>
               </span>
               <button type="button" onClick={() => setLinks(links.filter((x) => x.url !== l.url))} aria-label={`Quitar ${l.store}`} className="grid size-11 place-items-center text-mute"><X size={18} /></button>
             </li>

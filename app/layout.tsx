@@ -30,9 +30,9 @@ export default function RootLayout({
         <AuthProvider>{children}</AuthProvider>
         <Toaster
           position="bottom-center"
-          mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 88px)" }}
+          mobileOffset={{ left: 0, right: 0, bottom: "calc(env(safe-area-inset-bottom) + 88px)" }}
           offset={88}
-          toastOptions={{ style: { background: "#0e0c12", color: "#fff", border: 0, borderRadius: 24, width: "fit-content", marginInline: "auto" } }}
+          toastOptions={{ style: { background: "#0e0c12", color: "#fff", border: 0, borderRadius: 24, width: "fit-content", maxWidth: "calc(100% - 32px)", marginInline: "auto", fontFamily: "inherit", fontSize: 15 }, descriptionClassName: "text-white/75!", actionButtonStyle: { background: "#fff", color: "#5b2be0", height: 44, borderRadius: 22, paddingInline: 18, marginLeft: 12, fontSize: 15, fontWeight: 600 } }}
         />
       </body>
     </html>

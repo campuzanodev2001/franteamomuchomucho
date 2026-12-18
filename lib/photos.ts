@@ -86,3 +86,40 @@ export function searchPhotos(query: string): Promise<string[]> {
   queue = job
   return job
 }
+
+interface Artist { id: number; name: string; nb_fan: number; picture_xl: string }
+const same = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
+
+/** Cuántas letras hay que cambiar para ir de un nombre al otro. */
+function typos(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]
+}
+
+/** Retrato y tapas de discos de un artista, de Deezer (sin clave). En nombres largos se perdonan dos letras ("Marcos Faraone"). */
+export async function artistPhotos(name: string): Promise<{ portrait: string[]; covers: string[] }> {
+  const none = { portrait: [], covers: [] }
+  if (!name.trim()) return none
+  const get = async <T,>(path: string): Promise<T[]> => {
+    const res = await fetch(`https://api.deezer.com/${path}`, { headers: HEADERS, signal: AbortSignal.timeout(4_000) })
+    return (await res.json()).data ?? []
+  }
+  try {
+    const wanted = same(name)
+    const found = (await get<Artist>(`search/artist?limit=10&q=${encodeURIComponent(name)}`))
+      .map((a) => ({ ...a, off: typos(same(a.name), wanted) })).filter((a) => a.off <= (wanted.length > 8 ? 2 : 0))
+      .sort((a, b) => a.off - b.off || b.nb_fan - a.nb_fan)[0]
+    if (!found) return none
+    const albums = await get<{ cover_xl: string | null }>(`artist/${found.id}/albums?limit=4`).catch(() => [])
+    // Sin retrato, Deezer manda una dirección con el código vacío.
+    return { portrait: /\/artist\/\w+\//.test(found.picture_xl) ? [found.picture_xl] : [], covers: albums.flatMap((a) => a.cover_xl ?? []) }
+  } catch (e) {
+    console.warn("[photos] deezer:", (e as Error).message)
+    return none
+  }
+}

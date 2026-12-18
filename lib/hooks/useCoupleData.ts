@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react"
 import { subscribeActivities } from "@/lib/firestore/activities"
 import { subscribeCouple } from "@/lib/firestore/couples"
+import { subscribeGallery } from "@/lib/firestore/gallery"
 import { subscribeConfig, type CoupleConfig } from "@/lib/firestore/lists"
 import { subscribeReviews } from "@/lib/firestore/reviews"
-import type { Activity, Couple, Review } from "@/lib/types"
+import type { Activity, Couple, GalleryPhoto, Review } from "@/lib/types"
 
 export interface Person { uid: string; name: string; photo: string }
 
@@ -14,6 +15,7 @@ export function useCoupleData(coupleId: string | null, uid: string | null) {
   const [couple, setCouple] = useState<Couple | null>(null)
   const [config, setConfig] = useState<CoupleConfig | null>(null)
   const [reviews, setReviews] = useState<Record<string, Review[]>>({})
+  const [galleries, setGalleries] = useState<Record<string, GalleryPhoto[]>>({})
   const [error, setError] = useState<Error | null>(null)
 
   useEffect(() => {
@@ -29,8 +31,10 @@ export function useCoupleData(coupleId: string | null, uid: string | null) {
   const doneIds = (activities ?? []).filter((a) => a.status === "done").map((a) => a.id).sort().join(",")
   useEffect(() => {
     if (!coupleId || !doneIds) return
-    const stops = doneIds.split(",").map((id) =>
-      subscribeReviews(coupleId, id, (r) => setReviews((all) => ({ ...all, [id]: r }))))
+    const stops = doneIds.split(",").flatMap((id) => [
+      subscribeReviews(coupleId, id, (r) => setReviews((all) => ({ ...all, [id]: r }))),
+      subscribeGallery(coupleId, id, (g) => setGalleries((all) => ({ ...all, [id]: g }))),
+    ])
     return () => stops.forEach((stop) => stop())
   }, [coupleId, doneIds])
 
@@ -41,10 +45,15 @@ export function useCoupleData(coupleId: string | null, uid: string | null) {
     return { me: person(uid ?? undefined), partner: person(couple?.members.find((m) => m !== uid)) }
   }, [couple, uid])
 
-  return { activities: activities ?? [], config, reviews, me, partner, error, loading: !activities || !couple || !config }
+  return { activities: activities ?? [], config, reviews, galleries, me, partner, error, loading: !activities || !couple || !config }
 }
 
 export type CoupleData = ReturnType<typeof useCoupleData>
+
+/** Fotos del plan en orden: la portada y después las que subieron. */
+export function planPhotos(plan: Activity, gallery: GalleryPhoto[] = []): string[] {
+  return [...new Set([plan.photoUrl, ...gallery.map((g) => g.url)].filter(Boolean))]
+}
 
 /** Nota de la pareja: promedio de las reseñas que haya. */
 export function score(reviews: Review[] | undefined): number | null {

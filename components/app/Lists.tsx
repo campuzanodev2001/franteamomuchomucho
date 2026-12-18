@@ -3,11 +3,11 @@
 import { AnimatePresence, motion } from "framer-motion"
 import { useState } from "react"
 import { toast } from "sonner"
-import { itemImage, itemPrice, setBoughtBy } from "@/lib/firestore/lists"
+import { itemImages, itemPrice, setBoughtBy } from "@/lib/firestore/lists"
 import type { CoupleData } from "@/lib/hooks/useCoupleData"
 import type { About, ListItem } from "@/lib/types"
 import { formatPrice } from "@/lib/utils"
-import { Photo, Shape, spring } from "./shapes"
+import { Collage, Shape, spring } from "./shapes"
 import { Cta, Empty, Segmented } from "./ui"
 
 export function Wishlist({ data, open, add }: { data: CoupleData; open: (id: string) => void; add: (from: string) => void }) {
@@ -22,20 +22,20 @@ export function Wishlist({ data, open, add }: { data: CoupleData; open: (id: str
       {partner && <Segmented id="wish-tab" value={whose} onChange={setWhose} options={[{ value: "me", label: "La mía" }, { value: "partner", label: `De ${partner.name}` }]} />}
       {whose === "partner" && <Sizes about={config?.about[partner?.uid ?? ""]} />}
       {whose === "me" && <Cta id="wishlist" onClick={add} className="mt-4">Agregar un deseo</Cta>}
-      <div className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <AnimatePresence mode="popLayout" initial={false}>
           {items.map((i) => {
             const price = itemPrice(i)
             return (
               <motion.button layout="position" key={i.id} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }}
-                transition={spring} onClick={() => open(i.id)} className="block w-full text-left">
-                <Photo key={itemImage(i)} url={itemImage(i)} layoutId={`item-list-${i.id}`} radius={32} />
-                <span className="mt-3 flex items-baseline justify-between gap-3">
-                  <span className="truncate text-[17px] font-semibold">{i.name}</span>
+                transition={spring} onClick={() => open(i.id)} data-press="card" className="block w-full rounded-[32px] bg-soft p-2 text-left">
+                <Collage urls={itemImages(i)} layoutId={`item-list-${i.id}`} radius={24} />
+                <span className="flex items-baseline justify-between gap-3 px-3 pt-3 pb-2">
+                  <span className="line-clamp-2 text-[17px] leading-snug font-semibold break-words">{i.name}</span>
                   {price !== null && <span className="shrink-0 text-mute">{formatPrice(price)}</span>}
                 </span>
                 {/* Quien lo pidió nunca ve esto. */}
-                {whose === "partner" && i.boughtBy && <span className="text-sm font-semibold text-brand">Ya se lo regalás vos</span>}
+                {whose === "partner" && i.boughtBy && <span className="block px-3 pb-2 text-sm font-semibold text-brand">Ya se lo regalás vos</span>}
               </motion.button>
             )
           })}
@@ -99,13 +99,13 @@ export function ShoppingRow({ item, coupleId, uid, origin, onOpen }: {
 
   return (
     <motion.div layout="position" transition={spring} className="flex items-center gap-2 border-b border-line py-2 last:border-0">
-      <button onClick={toggle} disabled={target !== null} role="checkbox" aria-checked={bought} aria-label={`Comprado: ${item.name}`} className="-ml-2 grid size-12 shrink-0 place-items-center">
+      <button onClick={toggle} disabled={target !== null} role="checkbox" aria-checked={bought} aria-label={`Comprado: ${item.name}`} data-press="icon" className="-ml-2 grid size-12 shrink-0 place-items-center">
         <Shape lived={bought} size={30} fill={bought ? "#5b2be0" : "#ffffff"} stroke="#5b2be0" />
       </button>
-      <button onClick={onOpen} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left">
+      <button onClick={onOpen} data-press="card" className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left">
         <span className={`min-w-0 flex-1 truncate font-semibold ${bought ? "text-mute line-through" : ""}`}>{item.name}</span>
         {price !== null && <span className="text-mute">{formatPrice(price)}</span>}
-        {itemImage(item) && <span className="w-14 shrink-0"><Photo key={itemImage(item)} url={itemImage(item)} layoutId={`item-${origin}-${item.id}`} radius={16} /></span>}
+        {itemImages(item).length > 0 && <span className="w-14 shrink-0"><Collage urls={itemImages(item)} layoutId={`item-${origin}-${item.id}`} radius={16} /></span>}
       </button>
     </motion.div>
   )

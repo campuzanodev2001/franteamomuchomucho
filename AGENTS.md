@@ -13,7 +13,7 @@ App web privada para una pareja, Dani y Fran (antes "Nuestros Planes"): planes, 
 - Textos de la app en español rioplatense. Precios en euros.
 - Fechas: el día se guarda como medianoche UTC y la hora aparte, en `time`. Usar siempre `lib/dates.ts`.
 - Firestore se toca sólo desde `lib/firestore/`.
-- Colores y fuente: los de `app/globals.css` (`ink`, `mute`, `soft`, `line`, `brand`, `tint`). Los nombres `surface`, `primary`, etc. son viejos: no usarlos en código nuevo.
+- Colores y fuente: los de `app/globals.css` (`ink`, `mute`, `soft`, `line`, `brand`, `tint`, y `error` para eliminar). Los nombres `surface`, `primary`, etc. son viejos: no usarlos en código nuevo.
 - Borrar lo que deje de usarse; no dejar documentos de planes ya cumplidos.
 - Al terminar, actualizar `ESTADO.md`. Si cambió la estructura, también este archivo.
 
@@ -33,10 +33,13 @@ Next.js 16 (App Router), React 19, Tailwind 4, framer-motion, Firebase Auth + Fi
 | Ajustes y foto de perfil | `Settings` |
 | Barra de abajo | `Nav` |
 | Hojas que salen de un botón | `Sheet` (`Origin` dice de qué botón) |
-| Piezas visuales | `shapes` (círculo↔corazón, `Photo`, `Score`), `ui`, `Logo`, `Loading` |
+| Piezas visuales | `shapes` (círculo↔corazón, `Photo`, `Collage`, `Rating`), `ui`, `Logo`, `Loading` |
+| Fotos que se deslizan y galería | `Carousel` (guarda qué foto se ve de cada plan), `Viewer`, `useZoom` (todos sus gestos), `Clip` (videos) |
+| Respuesta al toque | `data-press` y `app/globals.css`: no usar `whileTap` |
 | Asistente de IA | `Assistant` → `app/api/suggest` → `lib/suggest.ts`, `lib/gemini.ts` |
-| Fotos de planes | `app/api/photos` → `lib/photos.ts` |
-| Precio y foto desde un link | `app/api/link-preview` → `lib/fetchPreview.ts`, `lib/linkPreview.ts` |
+| Fotos de planes | `app/api/photos` → `findPhotos` en `lib/suggest.ts` → `lib/photos.ts` |
+| Portada: elegir, sacar, agregar después | `PhotoPicker`, `CoverForm` (`saveCover`) |
+| Nombre, precio y foto desde un link | `lib/previewLink.ts` → `app/api/link-preview` → `lib/fetchPreview.ts`, `lib/linkPreview.ts` |
 | Mapa, lugares, calendario `.ics` | `lib/utils.ts`, `lib/places.ts`, `app/api/calendar` |
 | Avisos push | `lib/notifications.ts`, `lib/hooks/usePushNotifications.ts`, `app/api/push-notify`, `public/sw.js` |
 | Datos en vivo y tipos | `lib/hooks/useCoupleData.ts`, `lib/firestore/`, `lib/types.ts` |
@@ -44,7 +47,7 @@ Next.js 16 (App Router), React 19, Tailwind 4, framer-motion, Firebase Auth + Fi
 Los componentes sin ruta están en `components/app/`. `app/activity/[id]` sólo redirige: lo usan avisos viejos, no borrar.
 
 ## Comandos
-- `npm test`: compila una copia aparte y recorre todos los flujos a tamaño iPhone (cerca de un minuto y medio; necesita Chrome). Capturas en `tests/capturas/`.
+- `npm test`: compila una copia aparte y recorre todos los flujos a tamaño iPhone (cerca de un minuto y medio; necesita Chrome). Capturas en `tests/capturas/`. Para correr dos a la vez: otro `TMPDIR` y otro `PUERTO`.
 - `npx tsc --noEmit` · `npx eslint app lib components proxy.ts`
 - `npm run dev` usa los datos reales: sólo mirar.
 

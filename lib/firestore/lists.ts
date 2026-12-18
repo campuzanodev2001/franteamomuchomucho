@@ -1,6 +1,6 @@
 import { collection, deleteField, doc, onSnapshot, setDoc, updateDoc } from "firebase/firestore"
 import { db } from "@/lib/firebase"
-import type { About, CountdownConfig, ListItem, ListName } from "@/lib/types"
+import type { About, CountdownConfig, ItemLink, ListItem, ListName } from "@/lib/types"
 
 const configDoc = (coupleId: string, id: string) => doc(db, "couples", coupleId, "config", id)
 
@@ -40,6 +40,10 @@ export const saveItem = (coupleId: string, list: ListName, item: ListItem) =>
 export const setBoughtBy = (coupleId: string, list: ListName, id: string, uid: string | null) =>
   updateDoc(configDoc(coupleId, list), { [`items.${id}.boughtBy`]: uid })
 
+/** Sólo los links: no pisa lo que la otra persona cambie del artículo. */
+export const saveLinks = (coupleId: string, list: ListName, id: string, links: ItemLink[]) =>
+  updateDoc(configDoc(coupleId, list), { [`items.${id}.links`]: links })
+
 export const deleteItem = (coupleId: string, list: ListName, id: string) =>
   updateDoc(configDoc(coupleId, list), { [`items.${id}`]: deleteField() })
 
@@ -49,4 +53,10 @@ export function itemPrice(item: Pick<ListItem, "links" | "price">): number | nul
   return prices.length ? Math.min(...prices) : item.price
 }
 
-export const itemImage = (item: Pick<ListItem, "links" | "photo">) => item.photo ?? item.links.find((l) => l.image)?.image ?? null
+export const itemImage = (item: Pick<ListItem, "links" | "photo">) => itemImages(item)[0] ?? null
+
+/** Portada: la foto propia o, si no hay, hasta cuatro de las tiendas. */
+export function itemImages(item: Pick<ListItem, "links" | "photo">): string[] {
+  if (item.photo) return [item.photo]
+  return [...new Set(item.links.flatMap((l) => l.image ?? []))].slice(0, 4)
+}

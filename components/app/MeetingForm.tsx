@@ -29,7 +29,7 @@ export function MeetingForm({ current, coupleId, uid, onClose, notify }: {
         <Label text="Día"><input type="date" value={day} min={localKey(new Date())} onChange={(e) => setDay(e.target.value)} className={field} /></Label>
         <Label text="Hora"><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={field} /></Label>
       </div>
-      {current && <button type="button" onClick={() => run(() => deleteCountdown(coupleId), "countdown_deleted")} className="min-h-12 w-full text-mute">Quitar la fecha</button>}
+      {current && <button type="button" onClick={() => run(() => deleteCountdown(coupleId), "countdown_deleted")} className="min-h-12 w-full font-semibold text-error">Quitar la fecha</button>}
     </Sheet>
   )
 }

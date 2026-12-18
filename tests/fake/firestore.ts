@@ -20,8 +20,11 @@ const db = new Map<string, any>(Object.entries({
   [`${C}/activities/d1/reviews/dani`]: { rating: 5, comment: "Hermoso", author: "dani", authorName: "Dani" },
   [`${C}/activities/d1/reviews/fran`]: { rating: 4, comment: "Mucho viento, pero repetiría", author: "fran", authorName: "Fran" },
   [`${C}/activities/d1/gallery/g1`]: { url: pic("gal1"), uploadedBy: "dani" },
+  [`${C}/activities/d1/gallery/g2`]: { url: pic("gal22"), uploadedBy: "fran" },
   [`${C}/activities/d2`]: { name: "Concierto", photoUrl: pic("concierto"), importance: "low", status: "done", completedAt: D("2026-10-10"), createdAt: D("2026-09-03") },
   [`${C}/activities/d2/reviews/fran`]: { rating: 3, comment: "", author: "fran", authorName: "Fran" },
+  // Guardado con la versión vieja: los links no tienen nombre.
+  [`${C}/config/shopping`]: { items: { s1: { id: "s1", name: "Silla de escritorio", photo: null, price: null, addedBy: "fran", createdAt: 1, boughtBy: null, links: ["a", "b", "c", "d", "e"].map((x, i) => ({ url: `https://silla.test/${x}`, store: "Silla", price: 80 + i, image: pic("silla" + x) })) } } },
   }),
 }))
 const subs = new Set<() => void>()

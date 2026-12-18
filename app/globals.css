@@ -11,6 +11,8 @@
   --color-line: #e2dfe8;
   --color-brand: #5b2be0;
   --color-tint: #ece6fd;
+  /* Eliminar y errores. */
+  --color-error: #d11a2a;
 
   /* Nombres que todavía usan onboarding, invitación y perfil. */
   --color-background: #fff;
@@ -23,7 +25,6 @@
   --color-primary-fixed: #0e0c12;
   --color-primary-container: #5b2be0;
   --color-on-primary-container: #fff;
-  --color-error: #b3261e;
 }
 
 html { color-scheme: light; }
@@ -31,6 +32,21 @@ body { background: #fff; color: var(--color-ink); font-family: var(--font-sans);
 button, a { touch-action: manipulation; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
+
+/*
+ * Todo lo que se toca se hunde un poco. `scale` va aparte de `transform`, así no pisa las
+ * animaciones. La demora corta evita que parpadee al empezar a desplazar la página.
+ */
+button, a, [data-press] { transition: scale 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s, background-color 0.15s; }
+button:active:not(:disabled), a:active, [data-press]:active { scale: var(--press, 0.96); transition-duration: 0.1s; transition-delay: 0.04s; }
+[data-press="card"] { --press: 0.98; }
+[data-press="icon"] { --press: 0.9; }
+[data-press="none"], [data-press="card"] button { --press: 1; }
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled), a:active, [data-press]:active { scale: 1; filter: brightness(0.93); }
+}
+/* Mantener apretado no selecciona el texto ni abre el menú de la foto. */
+button, [data-press] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @layer base { :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; } }
 /* iOS hace zoom al enfocar campos de menos de 16px. */
 input, textarea { font-size: 16px; }

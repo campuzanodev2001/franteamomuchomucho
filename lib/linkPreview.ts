@@ -2,7 +2,8 @@ export interface Preview { title: string | null; image: string | null; price: nu
 
 type Json = Record<string, unknown>
 
-const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, "&").trim()
+/** Deja texto plano: también los acentos que algunas tiendas mandan como código. */
+export const decode = (s: string) => s.replace(/&#(x?)([\da-f]+);/gi, (_, hex, n) => String.fromCodePoint(parseInt(n, hex ? 16 : 10))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim()
 
 function meta(html: string, ...names: string[]): string | null {
   const tags = html.match(/<meta\b[^>]*>/gi) ?? []
@@ -86,7 +87,7 @@ export function listImages(html: string, url: string): { url: string; alt: strin
     if (!raw || raw.startsWith("data:")) return
     try {
       const at = new URL(decode(raw), url)
-      if (!/^https?:$/.test(at.protocol) || /\.(svg|gif|ico)$|logo|icon|sprite|avatar|flag|placeholder|pixel|payment|cookie/i.test(at.pathname)) return
+      if (!/^https?:$/.test(at.protocol) || /\.(svg|gif|ico|mp4|webm|mov)$|logo|icon|sprite|avatar|flag|placeholder|pixel|payment|cookie/i.test(at.pathname)) return
       // La misma foto suele estar en varios tamaños.
       const same = at.pathname.replace(/-\d+x\d+(?=\.\w+$)/, "")
       if (!found.has(same)) found.set(same, { url: at.href, alt: decode(alt) })
@@ -104,13 +105,19 @@ export function listImages(html: string, url: string): { url: string; alt: strin
   return [...found.values()].slice(0, 40)
 }
 
+/** Último recurso: el título de la pestaña, sin el nombre de la tienda que suele ir al final. */
+function pageTitle(html: string): string | null {
+  const raw = html.match(/<title[^>]*>([^<]+)/i)?.[1]
+  return raw ? decode(raw).split(/\s[|–—-]\s|\s:\s/)[0].trim() || null : null
+}
+
 export function parsePreview(html: string, url: string): Preview {
   const product = products(html)[0]
   const image = firstImage(product?.image) ?? meta(html, "og:image", "twitter:image")
   let absolute: string | null = null
   try { absolute = image ? new URL(image, url).href : null } catch { /* imagen inválida */ }
   return {
-    title: (typeof product?.name === "string" ? decode(product.name) : null) ?? meta(html, "og:title"),
+    title: (typeof product?.name === "string" ? decode(product.name) : null) ?? meta(html, "og:title") ?? pageTitle(html),
     image: absolute,
     price: (product && offerPrice(product)) ?? parsePrice(meta(html, "product:price:amount", "og:price:amount", "price")),
     store: storeName(url),

@@ -71,17 +71,37 @@ export async function uploadHeroPhoto(
 export const uploadProfilePhoto = async (coupleId: string, file: File) =>
   (await uploadToCloudinary(file, `couple-goals/${coupleId}/profile`)).url
 
-/** Upload a photo to the activity gallery (only for completed activities). */
-export async function uploadPhoto(
+/** Tope del plan gratis de Cloudinary para un video. */
+export const MAX_VIDEO_MB = 100
+
+/** Un video va entero, sin comprimir: puede tardar, así que avisa cuánto lleva (0 a 1). */
+function uploadVideo(file: File, folder: string, onProgress: (done: number) => void): Promise<{ url: string; publicId: string }> {
+  const body = new FormData()
+  body.append("file", file)
+  body.append("upload_preset", UPLOAD_PRESET)
+  body.append("folder", folder)
+  // fetch no informa el avance de una subida.
+  return new Promise((resolve, reject) => {
+    const req = new XMLHttpRequest()
+    req.open("POST", `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`)
+    req.responseType = "json"
+    req.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total) }
+    req.onload = () => (req.status === 200 && req.response?.secure_url ? resolve({ url: req.response.secure_url, publicId: req.response.public_id }) : reject(new Error("Error al subir el video")))
+    req.onerror = () => reject(new Error("Error al subir el video"))
+    req.send(body)
+  })
+}
+
+/** Sube una foto o un video a la galería de un plan hecho. */
+export async function uploadMedia(
   coupleId: string,
   activityId: string,
   uid: string,
-  file: File
+  file: File,
+  onProgress: (done: number) => void
 ): Promise<void> {
-  const { url, publicId } = await uploadToCloudinary(
-    file,
-    `couple-goals/${coupleId}/${activityId}`
-  )
+  const folder = `couple-goals/${coupleId}/${activityId}`
+  const { url, publicId } = await (file.type.startsWith("video/") ? uploadVideo(file, folder, onProgress) : uploadToCloudinary(file, folder))
 
   await addDoc(galleryCol(coupleId, activityId), {
     url,
@@ -97,8 +117,9 @@ export function subscribeGallery(
   onData: (photos: GalleryPhoto[]) => void
 ): () => void {
   return onSnapshot(galleryCol(coupleId, activityId), (snap) => {
-    const photos = snap.docs.map((d) => ({ id: d.id, ...d.data() } as GalleryPhoto))
-    onData(photos)
+    // La recién subida todavía no tiene hora del servidor: va al final.
+    const at = (p: GalleryPhoto) => p.uploadedAt?.toMillis() ?? Infinity
+    onData(snap.docs.map((d) => ({ id: d.id, ...d.data() } as GalleryPhoto)).sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b))))
   })
 }
 
@@ -106,7 +127,8 @@ export async function deletePhoto(
   coupleId: string,
   activityId: string,
   photoId: string,
-  cloudinaryId?: string
+  cloudinaryId?: string,
+  video = false
 ): Promise<void> {
   // Delete from Cloudinary first (best-effort — don't block on failure)
   if (cloudinaryId) {
@@ -114,7 +136,7 @@ export async function deletePhoto(
       await fetch("/api/cloudinary-delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cloudinaryId }),
+        body: JSON.stringify({ cloudinaryId, video }),
       })
     } catch {
       // Non-fatal: Firestore doc is still removed below

@@ -3,26 +3,26 @@
 import { AnimatePresence, motion } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
-import { dayKey, keyHasPassed, localKey } from "@/lib/dates"
-import { createPlan, setPlanPhoto, updatePlan } from "@/lib/firestore/activities"
-import { copyHeroPhoto, uploadHeroPhoto } from "@/lib/firestore/gallery"
+import { dayKey, formatKey, keyHasPassed, localKey } from "@/lib/dates"
+import { createPlan, updatePlan } from "@/lib/firestore/activities"
 import { setReview } from "@/lib/firestore/reviews"
 import { useGoodPhotos } from "@/lib/hooks/useGoodPhotos"
 import type { Person } from "@/lib/hooks/useCoupleData"
 import type { NotificationEvent } from "@/lib/notifications"
 import { attachPlaces } from "@/lib/places"
-import type { About, Activity, ActivityLocation, ImportanceLevel, PlanPick } from "@/lib/types"
+import type { About, Activity, ActivityLocation, ImportanceLevel, PlanDraft, PlanPick } from "@/lib/types"
 import { Assistant, PlanCard } from "./Assistant"
+import { saveCover } from "./CoverForm"
 import { PhotoPicker } from "./PhotoPicker"
-import { Hearts } from "./shapes"
-import { field, Label, Sheet } from "./Sheet"
+import { Hearts, Shape } from "./shapes"
+import { field, Label, NameField, Sheet } from "./Sheet"
 import { Segmented } from "./ui"
 
 type Mode = "idea" | "date" | "done"
 
-export function PlanForm({ plan, day: initialDay, coupleId, me, about, onClose, notify }: {
-  plan?: Activity; day?: string; coupleId: string; me: Person; about?: Partial<About>
-  onClose: () => void; notify: (e: NotificationEvent, p: { id: string; name: string }) => void
+export function PlanForm({ plan, photos = [], day: initialDay, coupleId, me, about, onClose, onCreated, notify }: {
+  plan?: Activity; photos?: string[]; day?: string; coupleId: string; me: Person; about?: Partial<About>
+  onClose: () => void; onCreated: (id: string) => void; notify: (e: NotificationEvent, p: { id: string; name: string }) => void
 }) {
   const today = localKey(new Date())
   const startDay = plan?.date ? dayKey(plan.date) : initialDay ?? ""
@@ -34,14 +34,17 @@ export function PlanForm({ plan, day: initialDay, coupleId, me, about, onClose, 
   const [location, setLocation] = useState<ActivityLocation | null>(plan?.location ?? null)
   const [importance, setImportance] = useState<ImportanceLevel>(plan?.importance ?? "medium")
   const [rating, setRating] = useState(0)
+  const [comment, setComment] = useState("")
   const [photo, setPhoto] = useState<File | null>(null)
-  const [options, setOptions] = useState<string[]>([])
+  const [options, setOptions] = useState<string[]>(photos)
   const [tapped, setTapped] = useState("")
   /** Vino de la IA: si no tocan ninguna, queda la primera foto. */
   const [suggested, setSuggested] = useState(false)
   const [fromAi, setFromAi] = useState(false)
+  /** Eligieron dejarlo sin portada: vale aunque la IA traiga más fotos. */
+  const [bare, setBare] = useState(false)
   const { photos: good } = useGoodPhotos(options)
-  const webPhoto = photo ? "" : tapped || (suggested ? good[0] ?? "" : "")
+  const webPhoto = photo || bare ? "" : tapped || (suggested ? good[0] ?? "" : "")
   const [link, setLink] = useState(plan?.link ?? "")
   const [busy, setBusy] = useState(false)
   const place = useRef<HTMLInputElement>(null)
@@ -60,7 +63,10 @@ export function PlanForm({ plan, day: initialDay, coupleId, me, about, onClose, 
     if (next === "date" && day && day < today) setDay("")
   }
 
-  function choose(pick: PlanPick) {
+  /** Lo que había escrito antes de que la IA completara, para poder empezar de nuevo. */
+  const before = useRef<(() => void) | null>(null)
+  function fill(pick: Pick<PlanPick, "name" | "url" | "images" | "place">) {
+    before.current ??= () => { setName(name); setLink(link); setLocation(location); setMode(mode); setDay(day); setTime(time); setOptions(photos); setTapped(""); setSuggested(false); setFromAi(false); setBare(false) }
     setName(pick.name)
     setLink(pick.url)
     setOptions(pick.images)
@@ -68,9 +74,22 @@ export function PlanForm({ plan, day: initialDay, coupleId, me, about, onClose, 
     setSuggested(true)
     setFromAi(true)
     if (pick.place) setLocation({ address: pick.place })
+  }
+  function choose(pick: PlanPick) {
+    fill(pick)
     if (pick.date && !wasDone) { setMode("date"); setDay(pick.date); setTime(pick.time) }
   }
-
+  function applyDraft(draft: PlanDraft) {
+    fill(draft)
+    setMode(draft.when === "past" ? "done" : draft.when === "upcoming" ? "date" : "idea")
+    const fits = draft.when === "past" ? day <= today : day >= today
+    setDay(draft.date || (fits ? day : ""))
+    setTime(draft.time)
+  }
+  function restart() {
+    before.current?.()
+    before.current = null
+  }
   async function save() {
     setBusy(true)
     const input = {
@@ -83,35 +102,36 @@ export function PlanForm({ plan, day: initialDay, coupleId, me, about, onClose, 
     try {
       const id = plan ? plan.id : await createPlan(coupleId, me.uid, input)
       if (plan) await updatePlan(coupleId, plan, input)
-      if (rating && mode === "done") await setReview(coupleId, id, me.uid, { rating, comment: "" }, me.name, me.photo || undefined)
-      if (webPhoto && !photo) await setPlanPhoto(coupleId, id, webPhoto)
+      if (rating && mode === "done") await setReview(coupleId, id, me.uid, { rating, comment: comment.trim() }, me.name, me.photo || undefined)
+      const cover = photo ?? (webPhoto || (bare && plan?.photoUrl ? "" : null))
+      if (cover !== null) await saveCover(coupleId, id, cover, !plan)
       notify(plan ? "activity_updated" : "activity_created", { id, name: input.name })
       onClose()
-      // La foto sube después: no hace falta esperarla para seguir.
-      if (photo) toast.promise(uploadHeroPhoto(coupleId, id, photo).then((url) => setPlanPhoto(coupleId, id, url)), {
-        loading: "Subiendo la foto…", success: "Foto guardada", error: "El plan quedó guardado, pero la foto no subió",
+      if (!plan) toast("Plan creado", {
+        description: mode === "done" ? "Está en Hechos" : mode === "date" ? `Está en Próximos: ${formatKey(day)}` : "Está en Ideas",
+        icon: <Shape lived={mode === "done"} fill="#ffffff" size={22} />, action: { label: "Ver", onClick: () => onCreated(id) },
       })
-      // Copia propia, por si la web de origen borra la imagen. Si no se puede, queda la original.
-      else if (webPhoto) copyHeroPhoto(coupleId, id, webPhoto).then((url) => setPlanPhoto(coupleId, id, url)).catch(() => {})
     } catch {
       toast.error("No se pudo guardar el plan. Probá de nuevo.")
       setBusy(false)
     }
   }
 
+  // Un comentario va siempre con una nota: mejor avisar que perderlo.
+  const silent = mode === "done" && !wasDone && !!comment.trim() && !rating
   const picker = (
-    <PhotoPicker options={options} current={plan?.photoUrl} selected={webPhoto || plan?.photoUrl || ""} file={photo} onFile={setPhoto}
-      onSelect={(url) => { setPhoto(null); setTapped(url === plan?.photoUrl ? "" : url); setSuggested(false) }}
+    <PhotoPicker options={options} current={plan?.photoUrl} selected={bare ? "" : webPhoto || plan?.photoUrl || ""} file={photo} onFile={(f) => { setPhoto(f); setBare(false) }}
+      onNone={() => { setPhoto(null); setBare(true) }}
+      onSelect={(url) => { setPhoto(null); setBare(false); setTapped(url === plan?.photoUrl ? "" : url); setSuggested(false) }}
       onFound={(urls) => { if (webPhoto) setTapped(webPhoto); setOptions([...new Set([...urls, ...options])]) }} />
   )
 
   return (
-    <Sheet title={plan ? "Editar plan" : "Nuevo plan"} onClose={onClose} onSave={save} disabled={busy || !name.trim() || (mode !== "idea" && !day && !wasDone)}>
-      <input autoFocus={!plan} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="Nombre del plan" placeholder="¿Qué quieren hacer?"
-        enterKeyHint="done" className="w-full bg-transparent py-1 text-[26px]! font-bold tracking-tight outline-none placeholder:text-mute/60" />
+    <Sheet title={plan ? "Editar plan" : "Nuevo plan"} onClose={onClose} onSave={save} disabled={busy || !name.trim() || (mode !== "idea" && !day && !wasDone) || silent}>
+      <NameField autoFocus={!plan} value={name} onChange={setName} label="Nombre del plan" placeholder="¿Qué quieren hacer?" />
 
       {!wasDone && (
-        <Assistant<PlanPick> kind="plan" request={name} about={about} day={mode === "date" ? day : ""} label="Armar el plan con IA" busy="Buscando planes"
+        <Assistant<PlanPick> kind="plan" request={name} about={about} day={mode === "idea" ? "" : day} past={mode === "done"} onDraft={applyDraft} onRestart={restart} label="Armar el plan con IA" busy="Armando el plan"
           layout="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4">
           {(pick) => <PlanCard key={pick.name} pick={pick} chosen={name === pick.name} photo={name === pick.name ? webPhoto : ""} onChoose={() => choose(pick)} />}
         </Assistant>
@@ -135,7 +155,13 @@ export function PlanForm({ plan, day: initialDay, coupleId, me, about, onClose, 
               {mode === "date" && <Label text="Hora (opcional)"><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={field} /></Label>}
             </div>
             {mode === "done" && !wasDone && (
-              <div className="rounded-[28px] bg-tint p-5"><p className="mb-3 font-semibold">¿Qué tal estuvo?</p><Hearts value={rating} onChange={setRating} /></div>
+              <div className="rounded-[28px] bg-tint p-5">
+                <p className="mb-3 font-semibold">¿Qué tal estuvo?</p>
+                <Hearts value={rating} onChange={setRating} />
+                <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={500} aria-label="Tu comentario" placeholder="Un recuerdo, si querés"
+                  className="mt-3 w-full resize-none rounded-[20px] bg-white px-4 py-3 placeholder:text-mute" />
+                <p aria-live="polite" className="text-sm font-semibold text-brand">{silent && <span className="mt-2 block">Elegí los corazones para guardar el comentario.</span>}</p>
+              </div>
             )}
           </motion.div>
         )}

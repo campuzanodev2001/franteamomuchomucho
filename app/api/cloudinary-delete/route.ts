@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import crypto from "crypto"
 
 export async function POST(req: NextRequest) {
-  const { cloudinaryId } = await req.json()
+  const { cloudinaryId, video } = await req.json()
 
   if (!cloudinaryId || typeof cloudinaryId !== "string") {
     return NextResponse.json({ error: "cloudinaryId requerido" }, { status: 400 })
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   })
 
   const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`,
+    `https://api.cloudinary.com/v1_1/${cloudName}/${video === true ? "video" : "image"}/destroy`,
     { method: "POST", body }
   )
 

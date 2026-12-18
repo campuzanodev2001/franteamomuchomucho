@@ -87,6 +87,8 @@ export interface ItemLink {
   store: string
   price: number | null
   image: string | null
+  /** Nombre del producto en la tienda. Los links viejos no lo tienen; null es que la tienda no lo da. */
+  title?: string | null
 }
 
 export interface ListItem {
@@ -112,4 +114,6 @@ export interface About { city: string; clothes: string; shoes: string; ring: str
 export interface ProductPick { name: string; why: string; url: string; store: string; price: number; image: string }
 export interface PlanPick { name: string; why: string; place: string; date: string; time: string; url: string; images: string[] }
 /** `offline`: no hubo búsqueda en internet, así que nada está confirmado. */
-export type Suggestion<T> = { question: string; options: string[] } | { name: string; items: T[]; offline?: boolean }
+export type Suggestion<T> = { question: string; options: string[] } | { name: string; items: T[]; offline?: boolean } | { draft: PlanDraft }
+/** Un plan que ya hicieron o ya decidieron, entendido de una frase. `date` vacía: no dijeron el día. */
+export interface PlanDraft { when: "past" | "upcoming" | "idea"; name: string; place: string; date: string; time: string; url: string; images: string[] }

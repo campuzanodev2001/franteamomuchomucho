@@ -1,6 +1,6 @@
 "use client"
 
-import { motion, useReducedMotion } from "framer-motion"
+import { motion, useIsPresent, useReducedMotion } from "framer-motion"
 import { Camera, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
@@ -15,8 +15,9 @@ import type { About, UserProfile } from "@/lib/types"
 import { formatScore } from "@/lib/utils"
 import { Mark } from "./Logo"
 import { Avatar } from "./shapes"
+import { useReturnFocus } from "./Sheet"
 
-const input = "h-12 w-full min-w-0 appearance-none rounded-[18px] bg-white/15 px-4 text-left text-white placeholder:text-white/70"
+const input = "h-12 w-full min-w-0 appearance-none rounded-[18px] bg-white/15 px-4 text-left text-white placeholder:text-white/90"
 const group = { hidden: {}, shown: { transition: { staggerChildren: 0.06, delayChildren: 0.18 } } }
 const reveal = { hidden: { opacity: 0, y: 24 }, shown: { opacity: 1, y: 0 } }
 
@@ -26,6 +27,8 @@ export function Settings({ origin, data, coupleId, user, onClose, onMeeting, onU
   onClose: () => void; onMeeting: () => void; onUpdateUser: (p: Partial<UserProfile>) => void; onSignOut: () => void
 }) {
   const calm = useReducedMotion()
+  const present = useIsPresent()
+  useReturnFocus()
   const { permission, requestPermission } = usePushNotifications(coupleId, user.uid)
   const about = data.config?.about[user.uid] ?? {}
   const meeting = data.config?.countdown?.targetDate.toDate()
@@ -50,9 +53,9 @@ export function Settings({ origin, data, coupleId, user, onClose, onMeeting, onU
 
   return (
     <motion.div role="dialog" aria-modal="true" aria-label="Ajustes" initial={small} animate={full} exit={small}
-      transition={{ duration: calm ? 0.15 : 0.6, ease: [0.4, 0, 0.1, 1] }} onKeyDown={(e) => e.key === "Escape" && onClose()}
+      transition={{ duration: calm ? 0.15 : present ? 0.45 : 0.35, ease: [0.3, 0, 0.1, 1] }} onKeyDown={(e) => e.key === "Escape" && onClose()}
       className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-brand text-white [&_:focus-visible]:outline-white">
-      <button onClick={onClose} autoFocus aria-label="Cerrar ajustes" className="fixed z-10 grid size-12 -translate-1/2 place-items-center rounded-full bg-white text-brand" style={{ left: origin.x, top: Math.max(origin.y, 36) }}>
+      <button onClick={onClose} autoFocus aria-label="Cerrar ajustes" data-press="icon" className="fixed z-10 grid size-12 -translate-1/2 place-items-center rounded-full bg-white text-brand" style={{ left: origin.x, top: Math.max(origin.y, 36) }}>
         <motion.span initial={{ rotate: -90 }} animate={{ rotate: 0 }} transition={{ duration: 0.4 }}><X /></motion.span>
       </button>
       <motion.div variants={group} initial="hidden" animate="shown"

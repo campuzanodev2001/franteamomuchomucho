@@ -32,11 +32,7 @@ export const planMoment = (a: Activity) => (a.date ? keyToLocalDate(dayKey(a.dat
 export const planHasPassed = (a: Activity) => !!a.date && keyHasPassed(dayKey(a.date), a.time)
 
 export function formatKey(key: string): string {
-  const d = keyToLocalDate(key)
-  const sameYear = d.getFullYear() === new Date().getFullYear()
-  return d.toLocaleDateString("es-ES", {
-    weekday: "short", day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }),
-  })
+  return keyToLocalDate(key).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
 }
 
 export function daysSince(key: string, now = new Date()): number {
