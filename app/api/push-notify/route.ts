@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import webpush from "web-push";
 
-webpush.setVapidDetails(
-  "mailto:noreply@nuestrosplanes.app",
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-  process.env.VAPID_PRIVATE_KEY!
-);
 
 export async function POST(req: NextRequest) {
+  // Sin claves (por ejemplo, en local) no se manda nada.
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  if (!publicKey || !privateKey) return NextResponse.json({ skipped: true });
+  webpush.setVapidDetails(
+    "mailto:noreply@nuestrosplanes.app",
+    publicKey,
+    privateKey
+  );
+
   try {
     const { subscription, title, body, url } = await req.json();
 

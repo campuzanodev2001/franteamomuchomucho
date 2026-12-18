@@ -13,7 +13,7 @@ interface FormValues {
 }
 
 export default function OnboardingPage() {
-  const { user, firebaseUser, signOut } = useAuth()
+  const { firebaseUser, signOut } = useAuth()
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [autoSkipping, setAutoSkipping] = useState(false)
@@ -55,7 +55,6 @@ export default function OnboardingPage() {
     return (
       <div
         className="min-h-dvh flex items-center justify-center"
-        style={{ background: "radial-gradient(circle at center, #1A1025 0%, #0A0612 100%)" }}
       >
         <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
       </div>
@@ -66,9 +65,7 @@ export default function OnboardingPage() {
   return (
     <div
       className="min-h-dvh flex flex-col items-center justify-center px-6 relative overflow-hidden"
-      style={{ background: "radial-gradient(circle at center, #1A1025 0%, #0A0612 100%)" }}
     >
-      <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-primary/10 blur-[100px] pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, y: 24 }}
@@ -84,7 +81,7 @@ export default function OnboardingPage() {
         </button>
 
         <div className="text-center mb-8">
-          <h1 className="font-serif text-3xl font-bold text-white mb-2">¡Hola!</h1>
+          <h1 className="font-serif text-3xl font-bold text-ink mb-2">¡Hola!</h1>
           <p className="text-on-surface-variant text-sm">¿Cómo te llamamos?</p>
         </div>
 

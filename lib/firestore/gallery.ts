@@ -43,6 +43,17 @@ async function uploadToCloudinary(
   return { url: data.secure_url as string, publicId: data.public_id as string }
 }
 
+/** Cloudinary baja la imagen de la web y guarda una copia propia. */
+export async function copyHeroPhoto(coupleId: string, id: string, imageUrl: string): Promise<string> {
+  const body = new FormData()
+  body.append("file", imageUrl)
+  body.append("upload_preset", UPLOAD_PRESET)
+  body.append("folder", `couple-goals/${coupleId}/${id}/hero`)
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: "POST", body })
+  if (!res.ok) throw new Error("No se pudo copiar la imagen")
+  return (await res.json()).secure_url
+}
+
 /** Upload a hero image for an activity. Returns the Cloudinary URL (does NOT add to gallery). */
 export async function uploadHeroPhoto(
   coupleId: string,
@@ -55,6 +66,10 @@ export async function uploadHeroPhoto(
   )
   return url
 }
+
+/** Sube la foto de perfil y devuelve su dirección. */
+export const uploadProfilePhoto = async (coupleId: string, file: File) =>
+  (await uploadToCloudinary(file, `couple-goals/${coupleId}/profile`)).url
 
 /** Upload a photo to the activity gallery (only for completed activities). */
 export async function uploadPhoto(

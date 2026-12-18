@@ -1,5 +1,5 @@
 import { db } from "@/lib/firebase";
-import { doc, setDoc, getDoc, deleteDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 
 export async function savePushSubscription(
   coupleId: string,
@@ -10,12 +10,7 @@ export async function savePushSubscription(
   await setDoc(ref, { subscription: subscription.toJSON(), uid });
 }
 
-export async function deletePushSubscription(coupleId: string, uid: string) {
-  const ref = doc(db, "couples", coupleId, "pushSubscriptions", uid);
-  await deleteDoc(ref);
-}
-
-export async function getPushSubscription(
+async function getPushSubscription(
   coupleId: string,
   uid: string
 ): Promise<PushSubscriptionJSON | null> {

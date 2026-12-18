@@ -13,13 +13,9 @@ function isPushSupported() {
 }
 
 export function usePushNotifications(coupleId: string | null, uid: string | null) {
-  const [permission, setPermission] = useState<NotificationPermission | null>(null);
-
-  useEffect(() => {
-    if (isPushSupported()) {
-      setPermission(Notification.permission);
-    }
-  }, []);
+  const [permission, setPermission] = useState<NotificationPermission | null>(() =>
+    isPushSupported() ? Notification.permission : null
+  );
 
   async function requestPermission() {
     if (!coupleId || !uid || !isPushSupported()) return;

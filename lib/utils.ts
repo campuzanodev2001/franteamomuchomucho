@@ -1,4 +1,4 @@
-import { Timestamp } from "firebase/firestore"
+import { dayKey } from "@/lib/dates"
 import type { Activity, ActivityLocation } from "@/lib/types"
 
 export function generateInviteCode(): string {
@@ -8,45 +8,29 @@ export function generateInviteCode(): string {
     .join("")
 }
 
-export function mergeDateTime(date: Timestamp, time: string): Date {
-  const d = date.toDate()
-  const [hours, minutes] = time.split(":").map(Number)
-  d.setHours(hours, minutes, 0, 0)
-  return d
+/** Apple Maps abre la app en iPhone y la web en el resto. Alcanza con la dirección. */
+export function getMapsUrl({ address, lat, lng }: ActivityLocation): string {
+  const ll = lat !== undefined && lng !== undefined ? `&ll=${lat},${lng}` : ""
+  return `https://maps.apple.com/?q=${encodeURIComponent(address)}${ll}`
 }
 
-export function getMapsUrl(location: ActivityLocation): string {
-  if (location.lat !== undefined && location.lng !== undefined) {
-    return `https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lng}`
-  }
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`
+export function getStaticMapUrl({ address, lat, lng }: ActivityLocation): string | null {
+  const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+  if (!key) return null
+  const at = encodeURIComponent(lat !== undefined && lng !== undefined ? `${lat},${lng}` : address)
+  return `https://maps.googleapis.com/maps/api/staticmap?center=${at}&zoom=15&size=600x260&scale=2&markers=color:0x5B2BE0%7C${at}&key=${key}`
 }
 
-export function generateIcs(activity: Activity): string {
-  if (!activity.date) return ""
-
-  const start = activity.time
-    ? mergeDateTime(activity.date, activity.time)
-    : activity.date.toDate()
-
-  const end = new Date(start.getTime() + 2 * 60 * 60 * 1000)
-
-  const fmt = (d: Date) =>
-    d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z"
-
-  const location = activity.location?.address ?? ""
-
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Nuestros Planes//ES",
-    "BEGIN:VEVENT",
-    `SUMMARY:${activity.name}`,
-    `DTSTART:${fmt(start)}`,
-    `DTEND:${fmt(end)}`,
-    ...(location ? [`LOCATION:${location}`] : []),
-    "DESCRIPTION:Plan de Nuestros Planes",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n")
+export function getCalendarUrl(a: Activity): string | null {
+  if (!a.date) return null
+  const q = new URLSearchParams({ id: a.id, name: a.name, date: dayKey(a.date) })
+  if (a.time) q.set("time", a.time)
+  if (a.location?.address) q.set("place", a.location.address)
+  return `/api/calendar?${q}`
 }
+
+const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" })
+const eurosRound = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 })
+export const formatPrice = (n: number) => (Number.isInteger(n) ? eurosRound : euros).format(n)
+
+export const formatScore = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 1 })

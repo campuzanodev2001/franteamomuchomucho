@@ -1,43 +1,23 @@
-import type { Metadata } from "next"
-import { Cormorant_Garamond, Manrope } from "next/font/google"
+import type { Metadata, Viewport } from "next"
+import { Onest } from "next/font/google"
 import { Toaster } from "sonner"
+import { AuthProvider } from "@/lib/hooks/useAuth"
 import "./globals.css"
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-})
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-manrope",
-})
+const onest = Onest({ subsets: ["latin"], variable: "--font-onest" })
 
 export const metadata: Metadata = {
-  title: "Nuestros Planes",
-  description: "Tu espacio compartido",
+  title: "Soulies",
+  description: "Planes, deseos y recuerdos de a dos",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Nuestros Planes",
+    statusBarStyle: "default",
+    title: "Soulies",
   },
 }
 
-// Inline script to apply theme before first paint (avoids flash)
-const themeScript = `
-  (function() {
-    try {
-      var theme = localStorage.getItem('theme');
-      if (theme === 'light') {
-        document.documentElement.classList.add('light');
-      }
-    } catch(e) {}
-  })();
-`
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" }
 
 export default function RootLayout({
   children,
@@ -45,25 +25,14 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html
-      lang="es"
-      className={`${cormorant.variable} ${manrope.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body className="min-h-dvh flex flex-col">
-        {children}
+    <html lang="es" className={`${onest.variable} antialiased`}>
+      <body>
+        <AuthProvider>{children}</AuthProvider>
         <Toaster
-          position="top-center"
-          toastOptions={{
-            style: {
-              background: "var(--color-surface-container-high)",
-              color: "var(--color-on-surface)",
-              border: "1px solid color-mix(in srgb, var(--color-outline-variant) 30%, transparent)",
-            },
-          }}
+          position="bottom-center"
+          mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 88px)" }}
+          offset={88}
+          toastOptions={{ style: { background: "#0e0c12", color: "#fff", border: 0, borderRadius: 24, width: "fit-content", marginInline: "auto" } }}
         />
       </body>
     </html>

@@ -22,10 +22,6 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   return snap.data() as UserProfile
 }
 
-export async function updateUserCoupleId(uid: string, coupleId: string): Promise<void> {
-  await updateDoc(doc(db, "users", uid), { coupleId })
-}
-
 export async function updateUserDisplayName(uid: string, displayName: string): Promise<void> {
   await updateDoc(doc(db, "users", uid), { displayName })
 }

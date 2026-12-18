@@ -1,10 +1,14 @@
 {
-  "name": "Nuestros Planes",
-  "short_name": "Nuestros Planes",
-  "description": "Tu espacio compartido",
+  "name": "Soulies",
+  "short_name": "Soulies",
+  "description": "Planes, deseos y recuerdos de a dos",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#16111C",
-  "theme_color": "#16111C",
-  "orientation": "portrait"
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }

@@ -88,10 +88,9 @@ export default function JoinCodePage() {
     return (
       <div
         className="min-h-dvh flex flex-col items-center justify-center px-6 text-center"
-        style={{ background: "radial-gradient(ellipse at 30% 20%, #1f1030 0%, #0A0612 60%)" }}
       >
         <div className="text-5xl mb-4">💔</div>
-        <h1 className="font-serif italic text-2xl font-bold text-white mb-2">Link inválido</h1>
+        <h1 className="font-serif italic text-2xl font-bold text-ink mb-2">Link inválido</h1>
         <p className="text-on-surface-variant text-sm">
           Este link de invitación venció o ya fue usado.
         </p>
@@ -103,11 +102,8 @@ export default function JoinCodePage() {
   return (
     <div
       className="h-dvh flex flex-col relative overflow-hidden"
-      style={{ background: "radial-gradient(ellipse at 30% 20%, #1f1030 0%, #0A0612 60%)" }}
     >
       {/* Ambient blobs */}
-      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary/8 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-80 h-80 rounded-full bg-secondary/6 blur-[100px] pointer-events-none" />
 
       {/* Decorative heart */}
       <motion.div
@@ -129,7 +125,7 @@ export default function JoinCodePage() {
       >
         <span className="text-primary text-base leading-none">♥</span>
         <span className="font-serif italic text-base text-on-surface-variant tracking-wide">
-          Nuestros Planes
+          Soulies
         </span>
       </motion.header>
 
@@ -153,7 +149,7 @@ export default function JoinCodePage() {
           )}
 
           <h1
-            className="font-serif italic font-bold text-white leading-[1.1] mb-3"
+            className="font-serif italic font-bold text-ink leading-[1.1] mb-3"
             style={{ fontSize: "clamp(2rem, 9vw, 3rem)" }}
           >
             Te están<br />
@@ -162,7 +158,7 @@ export default function JoinCodePage() {
 
           <p className="text-on-surface-variant text-sm">
             <span className="text-on-surface font-medium">{preview?.creatorName}</span>
-            {" "}te invita a su espacio privado en Nuestros Planes.
+            {" "}te invita a su espacio privado en Soulies.
           </p>
         </motion.div>
 
@@ -174,7 +170,7 @@ export default function JoinCodePage() {
           <button
             onClick={handleSignIn}
             disabled={signingIn}
-            className="w-full flex items-center justify-center gap-3 bg-white text-gray-800 font-semibold rounded-full py-4 px-6 shadow-[0_8px_32px_rgba(255,177,194,0.18)] transition-all duration-200 hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-3 bg-ink text-white font-semibold rounded-full py-4 px-6  transition-all duration-200 hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {signingIn ? (
               <div className="w-5 h-5 rounded-full border-2 border-gray-400 border-t-transparent animate-spin" />

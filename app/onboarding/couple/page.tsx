@@ -89,10 +89,7 @@ function CouplePageInner() {
   return (
     <div
       className="min-h-dvh flex flex-col items-center justify-center px-6 relative overflow-hidden"
-      style={{ background: "radial-gradient(circle at center, #1A1025 0%, #0A0612 100%)" }}
     >
-      <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-primary/10 blur-[100px] pointer-events-none" />
-      <div className="absolute top-1/2 -right-20 w-80 h-80 rounded-full bg-secondary/5 blur-[120px] pointer-events-none" />
 
       <div className="w-full max-w-sm">
         <AnimatePresence mode="wait">
@@ -113,7 +110,7 @@ function CouplePageInner() {
                 ← Volver
               </button>
               <div className="text-center mb-8">
-                <h1 className="font-serif text-3xl font-bold text-white mb-2">Tu pareja</h1>
+                <h1 className="font-serif text-3xl font-bold text-ink mb-2">Tu pareja</h1>
                 <p className="text-on-surface-variant text-sm">
                   ¿Creás el espacio o te unís a uno existente?
                 </p>
@@ -125,8 +122,7 @@ function CouplePageInner() {
                   disabled={loading}
                   className="w-full glass-card border border-primary/20 rounded-2xl p-5 text-left transition-all hover:border-primary/40 active:scale-[0.98] disabled:opacity-60"
                 >
-                  <div className="text-2xl mb-2">✨</div>
-                  <div className="font-semibold text-on-surface">Crear pareja</div>
+                                    <div className="font-semibold text-on-surface">Crear pareja</div>
                   <div className="text-on-surface-variant text-sm mt-1">
                     Generás un código para invitar a tu pareja
                   </div>
@@ -157,7 +153,7 @@ function CouplePageInner() {
               className="text-center"
             >
               <div className="mb-6">
-                <h1 className="font-serif text-3xl font-bold text-white mb-2">¡Listo!</h1>
+                <h1 className="font-serif text-3xl font-bold text-ink mb-2">¡Listo!</h1>
                 <p className="text-on-surface-variant text-sm">
                   Compartí este código con tu pareja
                 </p>
@@ -174,7 +170,7 @@ function CouplePageInner() {
                 onClick={async () => {
                   const url = `${window.location.origin}/join/${inviteCode}`
                   if (navigator.share) {
-                    await navigator.share({ title: "Nuestros Planes", text: "Unite a nuestra pareja ♥", url })
+                    await navigator.share({ title: "Soulies", text: "Unite a nuestra pareja ♥", url })
                   } else {
                     await navigator.clipboard.writeText(url)
                     toast.success("Link copiado")
@@ -221,7 +217,7 @@ function CouplePageInner() {
               </button>
 
               <div className="text-center mb-8">
-                <h1 className="font-serif text-3xl font-bold text-white mb-2">Unirme</h1>
+                <h1 className="font-serif text-3xl font-bold text-ink mb-2">Unirme</h1>
                 <p className="text-on-surface-variant text-sm">
                   Ingresá el código que te compartió tu pareja
                 </p>
@@ -272,7 +268,7 @@ function CouplePageInner() {
               className="text-center"
             >
               <div className="mb-8">
-                <h1 className="font-serif text-3xl font-bold text-white mb-2">¿Te unís?</h1>
+                <h1 className="font-serif text-3xl font-bold text-ink mb-2">¿Te unís?</h1>
               </div>
 
               <div className="glass-card rounded-2xl p-8 border border-primary/20 mb-6 flex flex-col items-center gap-4">

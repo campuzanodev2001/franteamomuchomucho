@@ -2,7 +2,6 @@ import {
   collection,
   doc,
   setDoc,
-  deleteDoc,
   onSnapshot,
   serverTimestamp,
 } from "firebase/firestore"
@@ -28,10 +27,6 @@ export async function setReview(
     authorPhotoUrl: authorPhotoUrl ?? null,
     createdAt: serverTimestamp(),
   })
-}
-
-export async function deleteReview(coupleId: string, activityId: string, uid: string): Promise<void> {
-  await deleteDoc(doc(reviewsCol(coupleId, activityId), uid))
 }
 
 export function subscribeReviews(

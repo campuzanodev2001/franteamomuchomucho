@@ -4,6 +4,7 @@ import {
   setDoc,
   updateDoc,
   arrayUnion,
+  onSnapshot,
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore"
@@ -92,10 +93,14 @@ export async function getInvitePreview(code: string): Promise<InvitePreview | nu
   }
 }
 
-export async function getCouple(coupleId: string): Promise<Couple | null> {
-  const snap = await getDoc(doc(db, "couples", coupleId))
-  if (!snap.exists()) return null
-  return snap.data() as Couple
+export function subscribeCouple(
+  coupleId: string,
+  onData: (couple: Couple) => void,
+  onError: (err: Error) => void
+): () => void {
+  return onSnapshot(doc(db, "couples", coupleId), (snap) => {
+    if (snap.exists()) onData(snap.data() as Couple)
+  }, onError)
 }
 
 export async function updateMemberPhoto(
@@ -105,5 +110,15 @@ export async function updateMemberPhoto(
 ): Promise<void> {
   await updateDoc(doc(db, "couples", coupleId), {
     [`memberPhotos.${uid}`]: photoURL,
+  })
+}
+
+export async function updateMemberName(
+  coupleId: string,
+  uid: string,
+  name: string
+): Promise<void> {
+  await updateDoc(doc(db, "couples", coupleId), {
+    [`memberNames.${uid}`]: name,
   })
 }

@@ -69,7 +69,7 @@ export async function notifyPartner({
     if (!subscription) return;
 
     const { title, body } = MESSAGES[event](senderName, activityName);
-    const url = activityId ? `/activity/${activityId}` : "/dashboard";
+    const url = activityId ? `/dashboard?v=planes&plan=${activityId}` : "/dashboard";
     await fetch("/api/push-notify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -2,18 +2,18 @@ import {
   collection,
   doc,
   addDoc,
-  getDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   onSnapshot,
   serverTimestamp,
-  runTransaction,
   Timestamp,
   query,
   orderBy,
 } from "firebase/firestore"
 import { db } from "@/lib/firebase"
-import type { Activity, ActivityLocation } from "@/lib/types"
+import { keyHasPassed, keyToLocalDate, keyToTimestamp } from "@/lib/dates"
+import type { Activity, ActivityLocation, ActivityStatus, ImportanceLevel } from "@/lib/types"
 
 function activitiesCol(coupleId: string) {
   return collection(db, "couples", coupleId, "activities")
@@ -39,64 +39,66 @@ export function subscribeActivities(
   )
 }
 
-export async function addActivity(
-  coupleId: string,
-  data: Pick<Activity, "name" | "photoUrl" | "importance" | "createdBy">
-): Promise<string> {
+export interface PlanInput {
+  name: string
+  importance: ImportanceLevel
+  day: string | null
+  time: string
+  location: ActivityLocation | null
+  link: string | null
+  done: boolean
+}
+
+/** El estado sale de la fecha: sin fecha es idea, futura es próximo, pasada ya está hecha. */
+function statusFor({ day, time, done }: PlanInput): ActivityStatus {
+  if (!day) return "todo"
+  return done || keyHasPassed(day, time) ? "done" : "confirmed"
+}
+
+export async function createPlan(coupleId: string, uid: string, input: PlanInput): Promise<string> {
+  const status = statusFor(input)
   const ref = await addDoc(activitiesCol(coupleId), {
-    ...data,
-    status: "todo",
+    name: input.name,
+    importance: input.importance,
+    photoUrl: "",
+    createdBy: uid,
     createdAt: serverTimestamp(),
+    status,
+    ...(input.day ? { date: keyToTimestamp(input.day), time: input.time } : {}),
+    ...(input.location ? { location: input.location } : {}),
+    ...(input.link ? { link: input.link } : {}),
+    ...(status === "done" && input.day ? { completedAt: Timestamp.fromDate(keyToLocalDate(input.day, input.time || "12:00")) } : {}),
   })
   return ref.id
 }
 
-export async function updateActivity(
-  coupleId: string,
-  activityId: string,
-  data: Partial<Pick<Activity, "name" | "photoUrl" | "importance">>
-): Promise<void> {
-  await updateDoc(activityDoc(coupleId, activityId), data)
+export async function updatePlan(coupleId: string, plan: Activity, input: PlanInput): Promise<void> {
+  const status = plan.status === "done" ? "done" : statusFor(input)
+  await updateDoc(activityDoc(coupleId, plan.id), {
+    name: input.name,
+    importance: input.importance,
+    status,
+    date: input.day ? keyToTimestamp(input.day) : deleteField(),
+    time: input.day ? input.time : deleteField(),
+    location: input.location ?? deleteField(),
+    link: input.link ?? deleteField(),
+    ...(status === "done" && plan.status !== "done" ? { completedAt: serverTimestamp() } : {}),
+  })
+}
+
+export async function setPlanPhoto(coupleId: string, id: string, photoUrl: string): Promise<void> {
+  await updateDoc(activityDoc(coupleId, id), { photoUrl })
+}
+
+/** Una idea sin fecha también se puede marcar como hecha: se guarda con el día que digan. */
+export async function completePlan(coupleId: string, plan: Activity, day: string): Promise<void> {
+  await updateDoc(activityDoc(coupleId, plan.id), {
+    status: "done",
+    completedAt: serverTimestamp(),
+    ...(plan.date ? {} : { date: keyToTimestamp(day), time: "" }),
+  })
 }
 
 export async function deleteActivity(coupleId: string, activityId: string): Promise<void> {
   await deleteDoc(activityDoc(coupleId, activityId))
-}
-
-export async function getActivity(coupleId: string, activityId: string): Promise<Activity | null> {
-  const snap = await getDoc(activityDoc(coupleId, activityId))
-  if (!snap.exists()) return null
-  return { id: snap.id, ...snap.data() } as Activity
-}
-
-export async function confirmActivity(
-  coupleId: string,
-  activityId: string,
-  details: { date: Timestamp; time: string; location?: ActivityLocation }
-): Promise<void> {
-  await runTransaction(db, async (tx) => {
-    const ref = activityDoc(coupleId, activityId)
-    const snap = await tx.get(ref)
-    if (!snap.exists()) throw new Error("Actividad no encontrada")
-    if (snap.data().status !== "todo") throw new Error("Solo se pueden confirmar actividades en estado 'todo'")
-    tx.update(ref, { status: "confirmed", ...details })
-  })
-}
-
-export async function updateConfirmedActivity(
-  coupleId: string,
-  activityId: string,
-  details: { date: Timestamp; time: string; location?: ActivityLocation }
-): Promise<void> {
-  await updateDoc(activityDoc(coupleId, activityId), details)
-}
-
-export async function completeActivity(coupleId: string, activityId: string): Promise<void> {
-  await runTransaction(db, async (tx) => {
-    const ref = activityDoc(coupleId, activityId)
-    const snap = await tx.get(ref)
-    if (!snap.exists()) throw new Error("Actividad no encontrada")
-    if (snap.data().status !== "confirmed") throw new Error("Solo se pueden completar actividades confirmadas")
-    tx.update(ref, { status: "done", completedAt: serverTimestamp() })
-  })
 }

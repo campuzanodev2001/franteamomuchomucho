@@ -51,6 +51,8 @@ export interface Activity {
   createdBy: string
   createdAt: Timestamp
   completedAt?: Timestamp
+  /** Web del plan: entradas, reserva, información. */
+  link?: string
 }
 
 // Review
@@ -78,3 +80,36 @@ export interface CountdownConfig {
   updatedBy: string
   updatedAt: Timestamp
 }
+
+// Wishlist y compras. Viven en couples/{id}/config/{lista}, como mapa `items`.
+export interface ItemLink {
+  url: string
+  store: string
+  price: number | null
+  image: string | null
+}
+
+export interface ListItem {
+  id: string
+  name: string
+  links: ItemLink[]
+  /** Precio a mano, para cuando ningún link lo informa. */
+  price: number | null
+  /** Foto subida a mano. Manda sobre la de la tienda. */
+  photo: string | null
+  addedBy: string
+  createdAt: number
+  /** Wishlist: quién lo regala (no se le muestra al dueño). Compras: quién lo compró. */
+  boughtBy: string | null
+}
+
+export type ListName = "wishlist" | "shopping"
+
+/** Datos de cada persona, visibles para la otra. Viven en config/about, por uid. */
+export interface About { city: string; clothes: string; shoes: string; ring: string; likes: string }
+
+// Sugerencias del asistente
+export interface ProductPick { name: string; why: string; url: string; store: string; price: number; image: string }
+export interface PlanPick { name: string; why: string; place: string; date: string; time: string; url: string; images: string[] }
+/** `offline`: no hubo búsqueda en internet, así que nada está confirmado. */
+export type Suggestion<T> = { question: string; options: string[] } | { name: string; items: T[]; offline?: boolean }
