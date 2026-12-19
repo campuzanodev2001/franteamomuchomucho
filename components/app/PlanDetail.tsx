@@ -5,7 +5,7 @@ import { CalendarPlus, ExternalLink, MapPin, Pencil, Plus, Trash2, X } from "luc
 import { useSearchParams } from "next/navigation"
 import { useRef, useState, type ReactNode, type RefObject } from "react"
 import { toast } from "sonner"
-import { formatKey, localKey, planHasPassed, planKey } from "@/lib/dates"
+import { localKey, planDay, planHasPassed } from "@/lib/dates"
 import { completePlan, deleteActivity, setPlanPhoto } from "@/lib/firestore/activities"
 import { deletePhoto, MAX_VIDEO_MB, uploadMedia } from "@/lib/firestore/gallery"
 import { setReview } from "@/lib/firestore/reviews"
@@ -37,7 +37,7 @@ export function PlanDetail({ plan, origin, inert, data, coupleId, me, onClose, o
   useReturnFocus()
   const hero = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
-  const key = planKey(plan)
+  const day = planDay(plan)
   const calendar = !done && getCalendarUrl(plan)
 
   async function remove() {
@@ -68,7 +68,7 @@ export function PlanDetail({ plan, origin, inert, data, coupleId, me, onClose, o
           <LayoutGroup>
           <div className="px-5 pt-5">
             <h1 className="text-[32px] leading-[1.08] font-bold tracking-tight text-balance break-words">{plan.name}</h1>
-            <p className="mt-2 text-mute">{key ? [formatKey(key), !done && plan.time].filter(Boolean).join(" · ") : "Idea sin fecha"}</p>
+            <p className="mt-2 text-mute">{day ? [day, !done && plan.time].filter(Boolean).join(" · ") : done ? "Sin día" : "Idea sin fecha"}</p>
 
             {!done && <DonePanel plan={plan} coupleId={coupleId} me={me} notify={notify} />}
 

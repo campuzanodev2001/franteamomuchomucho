@@ -53,7 +53,8 @@ const ASK = `Si falta un dato sin el cual cualquier sugerencia sería a ciegas, 
 const answered = (turns: string[]) => (turns.length > 1 ? "\nYa respondió o ajustó el pedido: no preguntes nada más." : "")
 const conversation = (turns: string[]) => `Pedido: ${turns[0]}${turns.slice(1).map((t) => `\nDespués agregó: ${t}`).join("")}`
 
-export async function suggestProducts(turns: string[], about: Partial<About>): Promise<Suggestion<ProductPick>> {
+/** `quick`: no pregunta ni gasta búsquedas de Google. Lo usa Souly, que busca varias cosas a la vez. */
+export async function suggestProducts(turns: string[], about: Partial<About>, quick = false): Promise<Suggestion<ProductPick>> {
   const known = [about.clothes && `talle de ropa ${about.clothes}`, about.shoes && `calzado ${about.shoes}`, about.ring && `anillo ${about.ring}`, about.likes && `gustos: ${about.likes}`].filter(Boolean).join("; ")
   const plan = await askJson<{ question: string; options: string[]; name: string; query: string; minPrice: number; maxPrice: number; home: boolean }>(
     `Ayudás a encontrar un producto para comprar en España. ${ASK}${answered(turns)}
@@ -61,10 +62,10 @@ export async function suggestProducts(turns: string[], about: Partial<About>): P
     `${conversation(turns)}${known ? `\nSobre la persona (usalo sólo si viene al caso): ${known}` : ""}`,
     { type: "OBJECT", properties: { question: S, options: { type: "ARRAY", items: S }, name: S, query: S, minPrice: { type: "NUMBER" }, maxPrice: { type: "NUMBER" }, home: { type: "BOOLEAN" } }, required: ["question", "options", "name", "query", "minPrice", "maxPrice", "home"] },
   )
-  if (plan.question && turns.length === 1) return { question: plan.question, options: plan.options.slice(0, 4) }
+  if (plan.question && turns.length === 1 && !quick) return { question: plan.question, options: plan.options.slice(0, 4) }
 
   const limits = [plan.minPrice && `desde ${plan.minPrice} €`, plan.maxPrice && `hasta ${plan.maxPrice} €`].filter(Boolean).join(" ")
-  const results = await Promise.allSettled([web(`${plan.query} ${limits}`), amazon(plan.query), plan.home ? ikea(plan.query) : []])
+  const results = await Promise.allSettled([quick ? [] : web(`${plan.query} ${limits}`), amazon(plan.query), plan.home ? ikea(plan.query) : []])
   const all = results.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
     .filter((c) => c.price >= plan.minPrice && (!plan.maxPrice || c.price <= plan.maxPrice))
   if (!all.length) return { name: plan.name, items: [] }
@@ -93,8 +94,8 @@ export async function suggestProducts(turns: string[], about: Partial<About>): P
   return { name: plan.name, items: [...first, ...rest].slice(0, 6) }
 }
 
-const shift = (key: string, days: number) => new Date(Date.parse(`${key}T12:00:00Z`) + days * 864e5).toISOString().slice(0, 10)
-const weekdayOf = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("es-ES", { weekday: "long", timeZone: "UTC" })
+export const shift = (key: string, days: number) => new Date(Date.parse(`${key}T12:00:00Z`) + days * 864e5).toISOString().slice(0, 10)
+export const weekdayOf = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("es-ES", { weekday: "long", timeZone: "UTC" })
 
 /** Los modelos chicos se equivocan sumando días: se les da la cuenta hecha. */
 function calendar(today: string): string {

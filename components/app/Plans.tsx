@@ -2,11 +2,12 @@
 
 import { AnimatePresence, motion } from "framer-motion"
 import { useState } from "react"
-import { formatKey, planHasPassed, planKey } from "@/lib/dates"
+import { planDay, planHasPassed, planKey } from "@/lib/dates"
 import { planPhotos, type CoupleData, type Person } from "@/lib/hooks/useCoupleData"
 import type { Activity, ActivityStatus, Review } from "@/lib/types"
 import { Carousel } from "./Carousel"
 import { Avatar, spring } from "./shapes"
+import { AskSouly } from "./SoulyOrb"
 import { Empty, Pill, Segmented } from "./ui"
 
 export type View = "inicio" | "planes" | "wishlist" | "compras"
@@ -22,7 +23,7 @@ export function sortPlans(all: Activity[], status: ActivityStatus): Activity[] {
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
 
-export function Plans({ data, open, add }: { data: CoupleData; open: (id: string, origin: string) => void; add: () => void }) {
+export function Plans({ data, open, add, onSouly }: { data: CoupleData; open: (id: string, origin: string) => void; add: () => void; onSouly: (from: string) => void }) {
   const { activities, reviews, galleries, me, partner } = data
   const count = (s: ActivityStatus) => activities.filter((a) => a.status === s).length
   const [tab, setTab] = useState<ActivityStatus>(() => (count("confirmed") ? "confirmed" : count("todo") ? "todo" : "done"))
@@ -32,9 +33,9 @@ export function Plans({ data, open, add }: { data: CoupleData; open: (id: string
 
   function caption(p: Activity) {
     if (p.status === "todo") return p.importance === "urgent" ? "Idea · la quieren hacer ya" : "Idea sin fecha"
-    const when = [planKey(p) && formatKey(planKey(p)!), p.status === "confirmed" && p.time].filter(Boolean).join(" · ")
+    const when = [planDay(p), p.status === "confirmed" && p.time].filter(Boolean).join(" · ")
     if (p.status === "confirmed") return planHasPassed(p) ? `${when} · ¿Ya lo hicieron?` : when
-    return when
+    return when || "Sin día"
   }
 
   return (
@@ -44,6 +45,7 @@ export function Plans({ data, open, add }: { data: CoupleData; open: (id: string
         { value: "confirmed", label: "Próximos" }, { value: "todo", label: "Ideas" }, { value: "done", label: "Hechos" }]} />
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar" aria-label="Buscar planes"
         className="mt-3 h-12 w-full rounded-full bg-soft px-5 placeholder:text-mute" />
+      <AskSouly id="planes" onClick={onSouly} className="mt-3" />
       <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <AnimatePresence mode="popLayout" initial={false}>
           {list.map((p) => (

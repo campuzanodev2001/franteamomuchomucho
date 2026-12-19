@@ -33,7 +33,8 @@ const commit = () => { if (typeof window !== "undefined") (window as any).__db =
 const plainObj = (x: any) => x && typeof x === "object" && !Array.isArray(x) && !(x instanceof Timestamp)
 const merge = (a: any, b: any): any => { const o = { ...a }; for (const k in b) o[k] = plainObj(b[k]) && plainObj(o[k]) ? merge(o[k], b[k]) : b[k]; return o }
 export const getFirestore = () => ({}), initializeFirestore = () => ({})
-export const doc = (a: any, ...p: string[]) => ({ path: [a.path, ...p].filter(Boolean).join("/"), get id() { return this.path.split("/").pop() } })
+// Como la de verdad: un documento de una colección, sin nombre, recibe uno nuevo.
+export const doc = (a: any, ...p: string[]) => ({ path: [a.path, ...(a.col && !p.length ? ["n" + Math.random().toString(36).slice(2, 8)] : p)].filter(Boolean).join("/"), get id() { return this.path.split("/").pop() } })
 export const collection = (a: any, ...p: string[]) => ({ path: [a.path, ...p].filter(Boolean).join("/"), col: true })
 export const query = (c: any) => c, orderBy = () => null, where = () => null, limit = () => null, arrayUnion = (...x: any[]) => x
 const snapDoc = (path: string) => ({ id: path.split("/").pop(), exists: () => db.has(path), data: () => db.get(path) })

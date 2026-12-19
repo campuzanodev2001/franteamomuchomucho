@@ -1,5 +1,6 @@
 export type NotificationEvent =
   | "activity_created"
+  | "activities_created"
   | "activity_updated"
   | "activity_confirmed"
   | "activity_completed"
@@ -24,6 +25,10 @@ const MESSAGES: Record<
   activity_created: (n, a) => ({
     title: "📅 Nueva actividad",
     body: `${n} ha añadido "${a}"`,
+  }),
+  activities_created: (n, a) => ({
+    title: "📅 Planes nuevos",
+    body: `${n} ha añadido ${a}`,
   }),
   activity_updated: (n, a) => ({
     title: "✏️ Actividad actualizada",

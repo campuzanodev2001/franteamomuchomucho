@@ -39,11 +39,11 @@ export function Section({ title, action, children }: { title: string; action?: {
   )
 }
 
-export function Segmented<T extends string>({ id, options, value, onChange }: {
-  id: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void
+export function Segmented<T extends string>({ id, options, value, onChange, tone = "soft" }: {
+  id: string; tone?: "soft" | "white"; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void
 }) {
   return (
-    <div className="flex rounded-full bg-soft p-1">
+    <div className={`flex rounded-full p-1 ${tone === "white" ? "bg-white" : "bg-soft"}`}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
           className={`relative min-h-11 flex-1 rounded-full px-2 text-[15px] font-semibold transition-colors ${value === o.value ? "text-white" : "text-mute"}`}>

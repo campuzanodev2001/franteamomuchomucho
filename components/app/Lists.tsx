@@ -8,9 +8,10 @@ import type { CoupleData } from "@/lib/hooks/useCoupleData"
 import type { About, ListItem } from "@/lib/types"
 import { formatPrice } from "@/lib/utils"
 import { Collage, Shape, spring } from "./shapes"
+import { AskSouly } from "./SoulyOrb"
 import { Cta, Empty, Segmented } from "./ui"
 
-export function Wishlist({ data, open, add }: { data: CoupleData; open: (id: string) => void; add: (from: string) => void }) {
+export function Wishlist({ data, open, add, onSouly }: { data: CoupleData; open: (id: string) => void; add: (from: string) => void; onSouly: (from: string) => void }) {
   const { me, partner, config } = data
   const [whose, setWhose] = useState<"me" | "partner">("me")
   const owner = whose === "me" ? me : partner
@@ -22,6 +23,7 @@ export function Wishlist({ data, open, add }: { data: CoupleData; open: (id: str
       {partner && <Segmented id="wish-tab" value={whose} onChange={setWhose} options={[{ value: "me", label: "La mía" }, { value: "partner", label: `De ${partner.name}` }]} />}
       {whose === "partner" && <Sizes about={config?.about[partner?.uid ?? ""]} />}
       {whose === "me" && <Cta id="wishlist" onClick={add} className="mt-4">Agregar un deseo</Cta>}
+      <AskSouly id="wishlist" onClick={onSouly} className="mt-3" />
       <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <AnimatePresence mode="popLayout" initial={false}>
           {items.map((i) => {
@@ -60,7 +62,7 @@ function Sizes({ about }: { about?: Partial<About> }) {
   )
 }
 
-export function Shopping({ data, coupleId, open, add }: { data: CoupleData; coupleId: string; open: (id: string) => void; add: (from: string) => void }) {
+export function Shopping({ data, coupleId, open, add, onSouly }: { data: CoupleData; coupleId: string; open: (id: string) => void; add: (from: string) => void; onSouly: (from: string) => void }) {
   const items = data.config?.shopping ?? []
   const pending = items.filter((i) => !i.boughtBy)
   const bought = items.filter((i) => i.boughtBy)
@@ -73,7 +75,8 @@ export function Shopping({ data, coupleId, open, add }: { data: CoupleData; coup
         <h1 className="text-[38px] leading-none font-bold tracking-tight">Compras</h1>
         {total > 0 && <p className="text-mute">Total <span className="font-bold text-ink">{formatPrice(total)}</span></p>}
       </div>
-      <Cta id="shopping" onClick={add} className="mb-4">Agregar a la lista</Cta>
+      <Cta id="shopping" onClick={add}>Agregar a la lista</Cta>
+      <AskSouly id="compras" onClick={onSouly} className="mt-3 mb-4" />
       {pending.map(row)}
       {!pending.length && <Empty>{bought.length ? "No queda nada por comprar." : "Anoten acá lo que quieren comprar entre los dos."}</Empty>}
       {bought.length > 0 && <><h2 className="mt-10 mb-2 text-[22px] font-bold tracking-tight">Comprado</h2>{bought.map(row)}</>}

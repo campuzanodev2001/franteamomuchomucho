@@ -28,6 +28,14 @@ export function planKey(a: Activity): string | null {
   return a.status === "done" && a.completedAt ? localKey(a.completedAt.toDate()) : null
 }
 
+const formatMonth = (key: string) => keyToLocalDate(key).toLocaleDateString("es-ES", { month: "long", year: "numeric" })
+
+/** El día del plan para mostrar; si no lo recuerdan, sólo el mes. */
+export function planDay(a: Activity): string | null {
+  const key = planKey(a)
+  return key && (a.approx ? formatMonth(key) : formatKey(key))
+}
+
 export const planMoment = (a: Activity) => (a.date ? keyToLocalDate(dayKey(a.date), a.time) : null)
 export const planHasPassed = (a: Activity) => !!a.date && keyHasPassed(dayKey(a.date), a.time)
 

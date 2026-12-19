@@ -47,6 +47,8 @@ export interface Activity {
   status: ActivityStatus
   date?: Timestamp
   time?: string
+  /** Sólo recuerdan el mes: `date` es el día 1 y no se muestra como día. */
+  approx?: "month"
   location?: ActivityLocation
   createdBy: string
   createdAt: Timestamp
@@ -117,3 +119,31 @@ export interface PlanPick { name: string; why: string; place: string; date: stri
 export type Suggestion<T> = { question: string; options: string[] } | { name: string; items: T[]; offline?: boolean } | { draft: PlanDraft }
 /** Un plan que ya hicieron o ya decidieron, entendido de una frase. `date` vacía: no dijeron el día. */
 export interface PlanDraft { when: "past" | "upcoming" | "idea"; name: string; place: string; date: string; time: string; url: string; images: string[] }
+
+// Souly, el asistente: lo que entendió de lo que le contaron.
+export type SoulyKind = "plan" | "wish" | "buy"
+export interface SoulyNote {
+  /** 0 es algo nuevo; si no, el número de la tarjeta que corrige. */
+  n: number
+  kind: SoulyKind
+  /** `search`: no saben qué hacer y piden propuestas. */
+  when: "past" | "upcoming" | "idea" | "search"
+  name: string
+  /** Entre qué días fue o va a ser. Iguales si se sabe el día; vacíos si no dijeron nada. */
+  from: string
+  to: string
+  time: string
+  place: string
+  rating: number
+  comment: string
+  /** Qué buscar en las tiendas o, en `search`, qué propuestas piden. Vacío: no hace falta buscar. */
+  query: string
+  /** De quién es el deseo. */
+  owner: "me" | "partner"
+  /** Es un regalo para la otra persona, que usa la misma app. */
+  secret: boolean
+  question: string
+  options: string[]
+}
+/** `edit`: piden cambiar algo ya guardado. `off`: no es un plan, un deseo ni una compra. */
+export interface SoulyReply { heard: string; scope: "ok" | "edit" | "off" | "unclear"; ignored: boolean; notes: SoulyNote[]; remove: number[] }

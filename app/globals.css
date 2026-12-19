@@ -50,6 +50,10 @@ button, [data-press] { -webkit-user-select: none; user-select: none; -webkit-tou
 @layer base { :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; } }
 /* iOS hace zoom al enfocar campos de menos de 16px. */
 input, textarea { font-size: 16px; }
+/* Texto de algo que está pasando: una luz lo recorre. */
+.shimmer { background: linear-gradient(90deg, var(--color-brand) 35%, #b9a3ff 50%, var(--color-brand) 65%) 100% 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.8s linear infinite; }
+@keyframes shimmer { to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .shimmer { animation: none; background: none; color: var(--color-brand); } }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 .pac-container { z-index: 999; }

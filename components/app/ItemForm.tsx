@@ -8,7 +8,7 @@ import { itemImage, saveItem } from "@/lib/firestore/lists"
 import { parsePrice } from "@/lib/linkPreview"
 import type { About, ItemLink, ListItem, ListName, ProductPick } from "@/lib/types"
 import { previewLink } from "@/lib/previewLink"
-import { formatPrice } from "@/lib/utils"
+import { formatPrice, newId } from "@/lib/utils"
 import { Assistant, ProductCard } from "./Assistant"
 import { PhotoField } from "./PhotoField"
 import { Photo } from "./shapes"
@@ -19,9 +19,6 @@ function findUrl(text: string): string | null {
   const raw = text.match(/https?:\/\/\S+/)?.[0] ?? (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(text.trim()) ? `https://${text.trim()}` : null)
   try { return raw ? new URL(raw).href : null } catch { return null }
 }
-
-/** `crypto.randomUUID` no existe al entrar por http desde otro dispositivo. */
-const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, "0")).join("")
 
 export function ItemForm({ list, item, coupleId, uid, about, onClose }: {
   list: ListName; item?: ListItem; coupleId: string; uid: string; about?: Partial<About>; onClose: () => void

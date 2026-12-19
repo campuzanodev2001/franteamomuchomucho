@@ -32,7 +32,8 @@ export function Mark({ size = 32, joined = false, loop = false, colors = ["#5b2b
     : { scale: joined ? 1 : 0, d: joined ? HEART : CIRCLE }
 
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
+    // Al dejar de cargar se dibuja de nuevo: si no, queda trabado a mitad del recorrido.
+    <svg key={String(moving)} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
       <defs>
         {tracks.map((other, i) => (
           <mask key={i} id={`${id}${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">

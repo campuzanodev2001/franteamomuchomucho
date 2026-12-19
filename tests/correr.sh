@@ -18,4 +18,7 @@ SERVIDOR=$!
 trap 'kill $SERVIDOR' EXIT
 curl -s --retry 60 --retry-connrefused --retry-delay 1 -o /dev/null "localhost:$PUERTO/"
 cd "$OLDPWD"
-node tests/flujo.mjs
+# Una después de la otra: las dos miden animaciones. `npm test souly` corre sólo ésa.
+FALLO=0
+for PRUEBA in ${@:-flujo souly}; do node "tests/$PRUEBA.mjs" || FALLO=1; done
+exit $FALLO

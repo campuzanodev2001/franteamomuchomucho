@@ -30,3 +30,13 @@ Wishlist, compras y planes. Pregunta si le falta algo, deja ajustar y no guarda 
 - Agrega ideas que no se pidieron: a "esquiar en La Molina" le sumó el Park Güell.
 - Cada tanto se cuela un logo o una foto que no pega.
 - Idea sin decidir: reservar las 20 búsquedas para planes; wishlist y compras ya tienen Amazon e IKEA.
+
+## Souly
+- Le cuentan varias cosas juntas, hablando o escribiendo, y las separa en tarjetas: planes, deseos y compras. Un botón guarda todas las que están listas. Cada tarjeta busca sus fotos o productos por su cuenta, de a tres a la vez.
+- **Límites para que no sea una IA general:** el modelo sólo completa campos cortos (`REPLY` en `lib/souly.ts`), que el servidor recorta y revisa. Las respuestas que se leen las escribe la app (`answer` en `useSouly.ts`). Pide sesión de Firebase y admite 60 pedidos por persona y por hora, contados en la memoria del servidor.
+- **Dudas:** las de fechas, notas y regalos sorpresa las arma la app (`doubtOf` en `lib/soulyCards.ts`), de a una. El modelo sólo pregunta si no se entiende qué es algo. "Mayo" vuelve como un rango de días, nunca como un día inventado.
+- **Voz:** se graba y se manda el audio a Gemini. No usar el reconocimiento de voz de Safari: en iOS 27 deja de oír después de la primera vez (webkit.org/b/321436). El micrófono sólo anda con https o en localhost.
+- Busca productos en Amazon e IKEA, sin Google (`quick`). Sólo pedir propuestas de planes gasta una de las 20 búsquedas del día.
+- Cada pedido gasta 1 consulta, más 1 por cada plan y 2 por cada producto que busca.
+- El borrador queda en el teléfono hasta que se guarda. Cada cosa se guarda con un id fijo: reintentar no duplica.
+- No se usó una librería de chat (AI Elements, assistant-ui): están hechas para texto libre y traen su propio sistema visual.

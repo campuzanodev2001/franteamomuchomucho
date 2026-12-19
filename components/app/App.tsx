@@ -21,12 +21,16 @@ import { PlanForm } from "./PlanForm"
 import { Plans, type View } from "./Plans"
 import { Settings } from "./Settings"
 import { Origin } from "./Sheet"
+import { Souly } from "./Souly"
+import { SoulyOrb } from "./SoulyOrb"
+import { useSouly } from "./useSouly"
 
 type Composer = { from?: string } & (
   | { kind: "plan"; id?: string; day?: string }
   | { kind: "cover"; id: string }
   | { kind: "item"; list: ListName; id?: string }
-  | { kind: "meeting" })
+  | { kind: "meeting" }
+  | { kind: "souly" })
 
 const VIEWS: View[] = ["inicio", "planes", "wishlist", "compras"]
 
@@ -41,6 +45,10 @@ export function App() {
   const [settings, setSettings] = useState<{ x: number; y: number } | null>(null)
   const [origin, setOrigin] = useState("plan")
   const pushed = useRef(false)
+  const notify = (event: NotificationEvent, p?: { id?: string; name: string }) => {
+    if (coupleId && uid && user) void notifyPartner({ coupleId, senderUid: uid, senderName: user.displayName, event, activityName: p?.name, activityId: p?.id })
+  }
+  const talk = useSouly({ coupleId, me: data.me, partner: data.partner, about: data.config?.about[uid ?? ""], names: data.activities.map((a) => a.name), notify })
 
   // La pantalla vive en la URL: volver con el gesto del iPhone cierra el detalle.
   const view = VIEWS.find((v) => v === params.get("v")) ?? "inicio"
@@ -78,13 +86,12 @@ export function App() {
     return <Loading error={!!(authError || data.error)} />
 
   const me = data.me
-  const notify = (event: NotificationEvent, p?: { id: string; name: string }) =>
-    void notifyPartner({ coupleId, senderUid: me.uid, senderName: user.displayName, event, activityName: p?.name, activityId: p?.id })
   const openPlan = (id: string, from: string) => { setOrigin(from); openDetail(`plan=${id}`) }
   const openItem = (l: ListName, id: string) => openDetail(`list=${l}&item=${id}`)
   const addItem = (l: ListName, from?: string) => setComposer({ kind: "item", list: l, from })
   const close = () => setComposer(null)
-  const composed = composer && composer.kind !== "meeting" ? data.activities.find((a) => a.id === composer.id) : undefined
+  const souly = (from = "souly") => setComposer({ kind: "souly", from })
+  const composed = composer && "id" in composer ? data.activities.find((a) => a.id === composer.id) : undefined
   const own = (data.galleries[composed?.id ?? ""] ?? []).map((g) => still(g.url))
 
   return (
@@ -96,15 +103,16 @@ export function App() {
           addPlan={(day) => setComposer({ kind: "plan", day })} addItem={addItem} onSettings={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
             setSettings({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
-          }} onMeeting={() => setComposer({ kind: "meeting" })} />}
-        {view === "planes" && <Plans data={data} open={openPlan} add={() => setComposer({ kind: "plan" })} />}
-        {view === "wishlist" && <Wishlist data={data} open={(id) => openItem("wishlist", id)} add={(from) => addItem("wishlist", from)} />}
-        {view === "compras" && <Shopping data={data} coupleId={coupleId} open={(id) => openItem("shopping", id)} add={(from) => addItem("shopping", from)} />}
+          }} onMeeting={() => setComposer({ kind: "meeting" })} onSouly={souly} />}
+        {view === "planes" && <Plans data={data} open={openPlan} add={() => setComposer({ kind: "plan" })} onSouly={souly} />}
+        {view === "wishlist" && <Wishlist data={data} open={(id) => openItem("wishlist", id)} add={(from) => addItem("wishlist", from)} onSouly={souly} />}
+        {view === "compras" && <Shopping data={data} coupleId={coupleId} open={(id) => openItem("shopping", id)} add={(from) => addItem("shopping", from)} onSouly={souly} />}
         </motion.div>
       </main>
 
       <Nav view={view} go={go} inert={covered}
         onAdd={() => (view === "wishlist" ? addItem("wishlist") : view === "compras" ? addItem("shopping") : setComposer({ kind: "plan" }))} />
+      <SoulyOrb inert={covered} waiting={talk.waiting} thinking={talk.phase !== "idle"} onOpen={() => souly()} />
 
       <AnimatePresence>
         {plan && <PlanDetail key={plan.id} plan={plan} origin={origin} inert={!!composer} data={data} coupleId={coupleId} me={me} notify={notify}
@@ -118,6 +126,7 @@ export function App() {
       {composer?.kind === "cover" && composed && <CoverForm key="cover" plan={composed} photos={own} coupleId={coupleId} onClose={close} />}
       {composer?.kind === "item" && <ItemForm key="item" list={composer.list} item={data.config?.[composer.list].find((i) => i.id === composer.id)} coupleId={coupleId} uid={me.uid} about={data.config?.about[me.uid]} onClose={close} />}
       {composer?.kind === "meeting" && <MeetingForm key="meeting" current={data.config?.countdown?.targetDate.toDate() ?? null} coupleId={coupleId} uid={me.uid} onClose={close} notify={notify} />}
+      {composer?.kind === "souly" && <Souly key="souly" talk={talk} data={data} view={view} onClose={close} go={(v) => { close(); go(v) }} />}
       </AnimatePresence>
 
       <AnimatePresence>

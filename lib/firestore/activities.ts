@@ -1,7 +1,7 @@
 import {
   collection,
   doc,
-  addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   deleteField,
@@ -47,17 +47,21 @@ export interface PlanInput {
   location: ActivityLocation | null
   link: string | null
   done: boolean
+  /** Sólo recuerdan el mes. */
+  approx?: boolean
 }
 
-/** El estado sale de la fecha: sin fecha es idea, futura es próximo, pasada ya está hecha. */
+/** El estado sale de la fecha: sin fecha es idea (o algo hecho que no recuerdan cuándo), futura es próximo, pasada ya está hecha. */
 function statusFor({ day, time, done }: PlanInput): ActivityStatus {
-  if (!day) return "todo"
+  if (!day) return done ? "done" : "todo"
   return done || keyHasPassed(day, time) ? "done" : "confirmed"
 }
 
-export async function createPlan(coupleId: string, uid: string, input: PlanInput): Promise<string> {
+export async function createPlan(coupleId: string, uid: string, input: PlanInput, id?: string): Promise<string> {
   const status = statusFor(input)
-  const ref = await addDoc(activitiesCol(coupleId), {
+  // Con `id`, repetir el guardado pisa el mismo plan en vez de duplicarlo.
+  const ref = id ? activityDoc(coupleId, id) : doc(activitiesCol(coupleId))
+  await setDoc(ref, {
     name: input.name,
     importance: input.importance,
     photoUrl: "",
@@ -65,6 +69,7 @@ export async function createPlan(coupleId: string, uid: string, input: PlanInput
     createdAt: serverTimestamp(),
     status,
     ...(input.day ? { date: keyToTimestamp(input.day), time: input.time } : {}),
+    ...(input.day && input.approx ? { approx: "month" } : {}),
     ...(input.location ? { location: input.location } : {}),
     ...(input.link ? { link: input.link } : {}),
     ...(status === "done" && input.day ? { completedAt: Timestamp.fromDate(keyToLocalDate(input.day, input.time || "12:00")) } : {}),
@@ -78,8 +83,12 @@ export async function updatePlan(coupleId: string, plan: Activity, input: PlanIn
     name: input.name,
     importance: input.importance,
     status,
-    date: input.day ? keyToTimestamp(input.day) : deleteField(),
-    time: input.day ? input.time : deleteField(),
+    // Si sólo recordaban el mes y no pusieron un día, queda como estaba.
+    ...(plan.approx && !input.day ? {} : {
+      date: input.day ? keyToTimestamp(input.day) : deleteField(),
+      time: input.day ? input.time : deleteField(),
+      approx: deleteField(),
+    }),
     location: input.location ?? deleteField(),
     link: input.link ?? deleteField(),
     ...(status === "done" && plan.status !== "done" ? { completedAt: serverTimestamp() } : {}),

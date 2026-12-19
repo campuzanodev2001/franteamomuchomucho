@@ -11,6 +11,9 @@ interface Response {
   }[]
 }
 
+/** Lo que se le manda al modelo: texto o una grabación. */
+export type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
+
 async function call(model: string, body: object, ms: number): Promise<Response> {
   const res = await fetch(`${BASE}/${model}:generateContent`, {
     method: "POST",
@@ -24,7 +27,7 @@ async function call(model: string, body: object, ms: number): Promise<Response> 
 
 const textOf = (r: Response) => r.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? ""
 
-export async function askJson<T>(system: string, prompt: string, schema: object): Promise<T> {
+export async function askJson<T>(system: string, prompt: string | Part[], schema: object): Promise<T> {
   const start = Date.now()
   try {
     return await race<T>(system, prompt, schema)
@@ -37,10 +40,10 @@ export async function askJson<T>(system: string, prompt: string, schema: object)
   }
 }
 
-async function race<T>(system: string, prompt: string, schema: object): Promise<T> {
+async function race<T>(system: string, prompt: string | Part[], schema: object): Promise<T> {
   const run = async (model: string) => JSON.parse(textOf(await call(model, {
     systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    contents: [{ role: "user", parts: typeof prompt === "string" ? [{ text: prompt }] : prompt }],
     generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.3 },
   }, 12_000))) as T
 

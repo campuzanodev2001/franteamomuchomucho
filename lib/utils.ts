@@ -34,3 +34,6 @@ const eurosRound = new Intl.NumberFormat("es-ES", { style: "currency", currency:
 export const formatPrice = (n: number) => (Number.isInteger(n) ? eurosRound : euros).format(n)
 
 export const formatScore = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 1 })
+
+/** `crypto.randomUUID` no existe al entrar por http desde otro dispositivo. */
+export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, "0")).join("")

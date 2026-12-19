@@ -22,6 +22,12 @@ function check(url: string): Promise<boolean> {
   return job
 }
 
+/** Las que sirven, una vez que terminaron de cargar. */
+export const goodPhotos = async (urls: string[]) => {
+  const ok = await Promise.all(urls.map(check))
+  return urls.filter((_, i) => ok[i])
+}
+
 /** Devuelve las que sirven, en orden: una foto nunca le saca el lugar a otra que ya se ve. */
 export function useGoodPhotos(urls: string[]): { photos: string[]; checking: boolean } {
   const [results, setResults] = useState<Record<string, boolean>>({})

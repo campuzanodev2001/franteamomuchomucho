@@ -12,15 +12,16 @@ import { CoupleHeader } from "./CoupleHeader"
 import { ShoppingRow } from "./Lists"
 import { Logo } from "./Logo"
 import { Collage, Photo } from "./shapes"
+import { AskSouly } from "./SoulyOrb"
 import { Cta, Empty, Pill, Section } from "./ui"
 import { sortPlans, type View } from "./Plans"
 
 const strip = "no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5"
 
-export function Home({ data, coupleId, go, open, openItem, addPlan, addItem, onSettings, onMeeting }: {
+export function Home({ data, coupleId, go, open, openItem, addPlan, addItem, onSettings, onMeeting, onSouly }: {
   data: CoupleData; coupleId: string; go: (v: View) => void; open: (id: string, origin: string) => void
   openItem: (list: ListName, id: string) => void; addPlan: (day?: string) => void; addItem: (list: ListName, from: string) => void
-  onSettings: (e: React.MouseEvent) => void; onMeeting: () => void
+  onSettings: (e: React.MouseEvent) => void; onMeeting: () => void; onSouly: (from: string) => void
 }) {
   const { activities, config, me, partner } = data
   const confirmed = sortPlans(activities, "confirmed")
@@ -45,6 +46,7 @@ export function Home({ data, coupleId, go, open, openItem, addPlan, addItem, onS
         <h1 className="mt-5 text-[32px] leading-tight font-bold tracking-tight">Bienvenido, {me?.name}</h1>
       </header>
       {me && <CoupleHeader me={me} partner={partner} since={config?.since ?? null} coupleId={coupleId} />}
+      <AskSouly id="inicio" onClick={onSouly} className="mt-6" />
 
       <Section title="Próximos planes" action={next ? { label: "Ver todos", onClick: () => go("planes") } : undefined}>
         {next ? (

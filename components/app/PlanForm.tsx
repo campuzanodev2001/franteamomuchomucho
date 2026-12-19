@@ -25,7 +25,7 @@ export function PlanForm({ plan, photos = [], day: initialDay, coupleId, me, abo
   onClose: () => void; onCreated: (id: string) => void; notify: (e: NotificationEvent, p: { id: string; name: string }) => void
 }) {
   const today = localKey(new Date())
-  const startDay = plan?.date ? dayKey(plan.date) : initialDay ?? ""
+  const startDay = plan?.date && !plan.approx ? dayKey(plan.date) : initialDay ?? ""
   const wasDone = plan?.status === "done"
   const [name, setName] = useState(plan?.name ?? "")
   const [mode, setMode] = useState<Mode>(() => wasDone || (!plan && startDay && startDay < today) ? "done" : startDay ? "date" : "idea")

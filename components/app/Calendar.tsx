@@ -26,7 +26,7 @@ export function Calendar({ plans, galleries, meeting, onOpen, onAdd }: {
   const byDay = new Map<string, Activity[]>()
   for (const p of plans) {
     const key = planKey(p)
-    if (key) byDay.set(key, [...(byDay.get(key) ?? []), p])
+    if (key && !p.approx) byDay.set(key, [...(byDay.get(key) ?? []), p])
   }
   const offset = (month.getDay() + 6) % 7
   const total = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()

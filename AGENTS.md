@@ -36,7 +36,8 @@ Next.js 16 (App Router), React 19, Tailwind 4, framer-motion, Firebase Auth + Fi
 | Piezas visuales | `shapes` (círculo↔corazón, `Photo`, `Collage`, `Rating`), `ui`, `Logo`, `Loading` |
 | Fotos que se deslizan y galería | `Carousel` (guarda qué foto se ve de cada plan), `Viewer`, `useZoom` (todos sus gestos), `Clip` (videos) |
 | Respuesta al toque | `data-press` y `app/globals.css`: no usar `whileTap` |
-| Asistente de IA | `Assistant` → `app/api/suggest` → `lib/suggest.ts`, `lib/gemini.ts` |
+| IA dentro de los formularios | `Assistant` → `app/api/suggest` → `lib/suggest.ts`, `lib/gemini.ts` |
+| Souly (hablarle o escribirle) | `SoulyOrb` (esfera y botón), `Souly` (conversación), `SoulyCard`, `useSouly` (estado y guardado), `useRecorder` (micrófono), `lib/soulyCards.ts` (dudas, qué se puede guardar) → `app/api/souly` → `lib/souly.ts`, `lib/session.ts` |
 | Fotos de planes | `app/api/photos` → `findPhotos` en `lib/suggest.ts` → `lib/photos.ts` |
 | Portada: elegir, sacar, agregar después | `PhotoPicker`, `CoverForm` (`saveCover`) |
 | Nombre, precio y foto desde un link | `lib/previewLink.ts` → `app/api/link-preview` → `lib/fetchPreview.ts`, `lib/linkPreview.ts` |
@@ -47,7 +48,7 @@ Next.js 16 (App Router), React 19, Tailwind 4, framer-motion, Firebase Auth + Fi
 Los componentes sin ruta están en `components/app/`. `app/activity/[id]` sólo redirige: lo usan avisos viejos, no borrar.
 
 ## Comandos
-- `npm test`: compila una copia aparte y recorre todos los flujos a tamaño iPhone (cerca de un minuto y medio; necesita Chrome). Capturas en `tests/capturas/`. Para correr dos a la vez: otro `TMPDIR` y otro `PUERTO`.
+- `npm test`: compila una copia aparte y recorre todos los flujos a tamaño iPhone (unos 4 minutos; necesita Chrome). `npm test souly` corre sólo el asistente. Las herramientas comunes están en `tests/base.mjs`. Capturas en `tests/capturas/`. Para correr dos a la vez: otro `TMPDIR` y otro `PUERTO`.
 - `npx tsc --noEmit` · `npx eslint app lib components proxy.ts`
 - `npm run dev` usa los datos reales: sólo mirar.
 
